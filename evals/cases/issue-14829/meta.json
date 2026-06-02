@@ -1,0 +1,17 @@
+{
+  "issue": 14829,
+  "pr": 14831,
+  "title": "Course owner can't change own instance role",
+  "subsystem": "middleware/authz",
+  "base_commit": "3c5670d49543fa63ec53fce56b3328ff3ffdde30",
+  "buggy_tree_note": "base_commit is the PR base; the bug (owner's own instance-role cell disabled) is present there.",
+  "files": [
+    "apps/prairielearn/src/pages/instructorCourseAdminStaff/StaffTable.tsx",
+    "apps/prairielearn/src/trpc/course/course-staff.ts",
+    "apps/prairielearn/src/tests/permissions/courseAdminAccess.test.ts"
+  ],
+  "grading": "judge",
+  "leak_terms": ["canChangeInstanceRole", "assertCanModifyUser", "isAdministrator"],
+  "scrubbed": "issue.md keeps the symptom + repro; removed the reporter's code permalinks (course-staff.ts / StaffTable.tsx line ranges) and 'this code only allows admins' file-level diagnosis.",
+  "ground_truth_summary": "Remove the backwards self-modify guard: the page is already owner-only via authz, so a course owner may edit their own instance role. Drops the `canChangeInstanceRole` prop + disabled-cell branch in StaffTable.tsx and the `assertCanModifyUser` self-check in course-staff.ts; flips the test from 'cannot' to 'can change instance role of self'."
+}
