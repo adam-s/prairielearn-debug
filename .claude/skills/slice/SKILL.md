@@ -18,7 +18,7 @@ The fastest way to get **empirical** evidence about a localized bug: pull the su
 2. **Install the spine** if not already: `./scripts/inject-trace.sh --worktree <wt>` (copies `pldebug_trace.py` / `pldebug-trace.ts`).
 3. **Write a probe** from `templates/slice-probe.py` or `templates/slice-probe.ts`: import the slice, define cases `{args, expect}`, trace input → call → trace output+ok.
 4. **Instrument the intermediates** — add ring-0 `trace()`/`span()` *inside the slice's source* at each transform/branch, so you see **where** the value goes wrong, not just that it did. A probe that only logs the return tells you it's wrong, not why.
-5. **Run it** (`PL_TRACE=1 python3 slice-probe.py` / `PL_TRACE=1 tsx slice-probe.ts`) and read the sorted trace.
+5. **Run it** with `./scripts/slice-run.sh <journey-id> probe.py` — Python probes run **inside the warm container** (PL's real env: `lxml`, the `prairielearn` package, the injected `pldebug_trace` spine), TS probes run on the host via `tsx`. Read the sorted trace. (Proven: this reproduced #14926 by running the actual `traverse_and_replace` against the issue's case.)
 6. **If the slice's module pulls heavy deps you can't load, cut it free** — import only the function, or copy the function body into the probe and stub the deps. The goal is to exercise the *logic*, not the whole module. ("lxml won't import" is not a reason to fall back to reasoning — isolate around it.)
 7. **Fix**, re-run the probe (all cases `ok`, including the new bug case), then widen verification via the journey only if the bug also has a UI/DB surface.
 
