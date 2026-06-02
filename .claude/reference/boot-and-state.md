@@ -16,19 +16,24 @@ PL's own `docker-compose.yml` + `scripts/init.sh` are the supported path and alr
 2. **Boot once, keep warm.** Bring the stack up and leave it up across iterations — don't `down`/`up` per run (a cold boot is minutes).
 3. **Reset state fast — golden template DB.** After the first migrate+seed, snapshot a golden DB; reset per run by recreating the app DB from it (seconds, not minutes).
 
-### Golden-template-DB reset
+### Golden-template-DB reset (validated — see `scripts/db-reset.sh`)
 
-Run PL on a **named** app DB (e.g. `pl`), not the default `postgres` (you can't drop/template the maintenance DB, and it holds live connections).
+Run PL on a **named** app DB, not the default `postgres` (you can't drop/template the maintenance DB). The harness names it `prairielearn_<journey>` via `CONDUCTOR_WORKSPACE_NAME`; `scripts/pl-entrypoint.sh` `createdb`s it before `init.sh` migrates.
+
+**Validated gotcha: PL does NOT survive a connection kill.** Force-terminating its pool yields a FATAL `57P01` and **PL crashes** (`nodemon: app crashed — waiting for file changes`). So the reset kills the connections *on purpose*, swaps the DB, then **restarts the PL app** (touch a watched file → nodemon reloads) and waits for `/pl`. Measured ~**14s** per reset (the app restart dominates) — not seconds, but far faster than a cold rebuild.
 
 ```sql
--- once, after first boot + seed:
-CREATE DATABASE pl_golden TEMPLATE pl;
--- per run (kick PL off the target first, then recreate from golden):
-SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'pl';
-DROP DATABASE pl;  CREATE DATABASE pl TEMPLATE pl_golden;   -- Postgres file-copies → ~seconds
+-- snapshot (first call): block reconnects, kill conns, copy, re-open
+ALTER DATABASE prairielearn_debug WITH ALLOW_CONNECTIONS false;
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='prairielearn_debug' AND pid<>pg_backend_pid();
+CREATE DATABASE prairielearn_debug_golden TEMPLATE prairielearn_debug;
+ALTER DATABASE prairielearn_debug WITH ALLOW_CONNECTIONS true;
+-- reset (later calls): FORCE drop terminates conns + drops atomically (PG13+)
+DROP DATABASE prairielearn_debug WITH (FORCE);
+CREATE DATABASE prairielearn_debug TEMPLATE prairielearn_debug_golden;
 ```
 
-PL's connection pool reconnects after the swap. Pair with `redis-cli FLUSHALL` and clearing the s3rver dir. Run these via `docker compose exec` inside the warm container, or externalize Postgres for direct access.
+Then `redis-cli FLUSHALL` and `touch …/src/server.ts` to restart PL. All driven by `scripts/db-reset.sh <journey>` via `docker exec` (internal Postgres).
 
 ## Validated by booting it (empirical, not assumed)
 
