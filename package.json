@@ -3,12 +3,15 @@
   "private": true,
   "type": "module",
   "description": "Host-side journey runner: drives the warm PL container with Playwright and captures token-optimized evidence.",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "journey": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
-    "sharp": "^0.33.5"
+    "sharp": "^0.33.5",
+    "tsx": "^4.19.0"
   }
 }
