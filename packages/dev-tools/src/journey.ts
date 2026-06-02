@@ -21,26 +21,43 @@ const DEFAULT_BASE = process.env.PL_BASE_URL ?? 'http://localhost:3001';
 const DEFAULT_ARTIFACTS = process.env.PL_ARTIFACTS_DIR ?? '/tmp/prairielearn-debug/artifacts';
 
 /**
- * Set the dev-mode persona. PL's dev login (NODE_ENV=development) accepts an
- * impersonated user via request headers; we set them on the context so every
- * navigation carries the role. Adjust uid/name to match your seeded users.
+ * Log in (dev) and set the effective persona.
+ *
+ * Empirically confirmed against a running PL (see reference/boot-and-state.md):
+ * dev auth is NOT header-based. Two steps:
+ *   1. visit `GET /pl/dev_login` — logs in as the config dev user (an ADMIN).
+ *   2. set PL's effective-user cookies (`pl2_requested_*`) to view as a lower role.
+ *
+ * `admin` is the raw dev user (no emulation). `instructor`/`student` set the
+ * course-role cookie. NOTE: the exact role *values* below still need live
+ * Playwright verification within a course context — the mechanism (cookies) is
+ * confirmed; the role strings are PL's documented roles and may need tuning.
  */
 export async function setPersona(
+  page: Page,
   context: BrowserContext,
   persona: Persona,
+  opts: JourneyOptions = {},
 ): Promise<void> {
-  const map: Record<Persona, { uid: string; name: string; isAdmin?: boolean }> = {
-    student: { uid: 'student@example.com', name: 'Dev Student' },
-    instructor: { uid: 'instructor@example.com', name: 'Dev Instructor' },
-    admin: { uid: 'admin@example.com', name: 'Dev Admin', isAdmin: true },
-  };
-  const u = map[persona];
-  await context.setExtraHTTPHeaders({
-    'X-Trust-Auth-Uid': u.uid,
-    'X-Trust-Auth-Name': u.name,
-    'X-Trust-Auth-Uin': '000',
-    ...(u.isAdmin ? { 'X-Trust-Auth-Is-Administrator': 'true' } : {}),
+  const base = opts.baseUrl ?? DEFAULT_BASE;
+  // 1. dev login (sets the session cookie as the dev admin user)
+  await page.goto(base + '/pl/dev_login', { waitUntil: 'domcontentloaded' });
+
+  // 2. effective-user emulation via cookies (admin = no emulation)
+  const url = new URL(base);
+  const cookie = (name: string, value: string) => ({
+    name,
+    value,
+    domain: url.hostname,
+    path: '/',
   });
+  if (persona === 'admin') {
+    await context.clearCookies({ name: 'pl2_requested_course_role' });
+    return;
+  }
+  // PL course roles: None | Previewer | Viewer | Editor | Owner
+  const courseRole = persona === 'instructor' ? 'Editor' : 'None';
+  await context.addCookies([cookie('pl2_requested_course_role', courseRole)]);
 }
 
 export interface RenderResult {

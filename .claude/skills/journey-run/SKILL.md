@@ -20,7 +20,7 @@ import { setPersona, gotoRendered, shot, resetSteps } from '@pldebug/dev-tools/j
 
 test('reproduce', async ({ page, context }) => {
   resetSteps();
-  await setPersona(context, 'instructor');          // dev-mode auth headers
+  await setPersona(page, context, 'instructor');     // dev_login + pl2_requested_* cookies
   const r = await gotoRendered(page, '/pl/course_instance/1/instructor');
   if (!r.rendered) throw new Error(`page broken: ${r.reason} (http ${r.status})`);
   await shot(page, 'dashboard');                     // 01-dashboard.png

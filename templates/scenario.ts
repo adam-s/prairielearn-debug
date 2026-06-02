@@ -14,7 +14,8 @@ test('reproduce', async ({ page, context }) => {
   resetSteps();
 
   // 1. Pick the persona the bug affects (student | instructor | admin).
-  await setPersona(context, 'instructor');
+  //    setPersona does the dev login (/pl/dev_login) + effective-user cookies.
+  await setPersona(page, context, 'instructor');
 
   // 2. Navigate to the affected page; bail loudly if it didn't render.
   const r = await gotoRendered(page, '/pl/course_instance/1/instructor');

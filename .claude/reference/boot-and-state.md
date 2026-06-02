@@ -1,45 +1,55 @@
 # Booting PL & Fast State Reset
 
-How the harness runs a **real** PrairieLearn and resets it fast between iterations. This is the backbone — the running stack is what lets us inject logs and capture images. A boot that doesn't work is a **P0 harness bug to fix**, never a reason to downgrade to reading code. (Slice isolation is the fast *inner* loop; the booted stack is the *outer* loop for anything that needs the real system.)
+How the harness runs a **real** PrairieLearn and resets it fast between iterations. The running stack is the backbone — it's what lets us inject logs and capture images. A boot that doesn't work is a **P0 harness bug to fix** (override the offending code/values in our space — never PL main), not a reason to downgrade to reading code. (Slice isolation is the fast *inner* loop; the booted stack is the *outer* loop for anything that needs the real system.)
 
 ## Boot the way PL boots (don't reinvent it)
 
-PL's own `docker-compose.yml` + `scripts/init.sh` are the supported path, and they already do the right things — fighting them is what created our earlier "boot blockers." Verified facts (PL source, not assumption):
+PL's own `docker-compose.yml` + `scripts/init.sh` are the supported path and already do the right things — fighting them is what created our earlier "boot blockers." Verified facts:
 
-- **Single container, `DEV=true`.** `init.sh` runs `make start-support` then, because `DEV=true`, `make migrate-dev` + `make dev-all` — i.e. **runs from source via nodemon/tsx with hot-reload, migrations applied automatically.** No `dist/` step, no manual migrate.
-- **External services switch by env:** `PGHOST` set ⇒ `start-postgres.sh` skips the internal Postgres (uses ours); `REDIS_HOST` set ⇒ skips internal Redis. **S3 has no clean skip** (s3rver derives its port from `PL_S3_ENDPOINT` and only checks localhost) — so keep S3 *internal* to the container, and externalize only what we need to snapshot.
-- **Dev login:** route `GET /pl/dev_login` logs in as the **config-set** `authUid`/`authName`/`authUin` (provider `dev`) — *not* request headers, *not* a uid param. Persona switching is therefore via config + PL's effective-user ("view as") mechanism, **to be confirmed empirically against the running instance** (`setPersona` must be rewritten to match what we observe, not headers).
-- **The `node_modules` gotcha:** the Dockerfile bakes `node_modules` + build at `/PrairieLearn`. Bind-mounting a worktree over `/PrairieLearn` **shadows** them. Options, in order of robustness: (a) **bake the worktree code into the image** (no source mount; rebuild per code change is layer-cached/fast); (b) mount the worktree *and* a named volume for `node_modules` (monorepo makes this fiddly — nested `node_modules`); (c) `make deps` inside the worktree. Resolve which, empirically, at first boot.
-- **The build needs an override (solved):** PL's `Dockerfile` uses `COPY --parents` (the `1-labs` frontend) but ships no `# syntax=` directive, so a plain `docker build` fails: `unknown flag: --parents`. We **override in our space** — `scripts/build-image.sh` prepends `# syntax=docker/dockerfile:1-labs` to a throwaway copy and builds it with `buildx`. PL main is never touched. This is the general pattern: **to get something running, write a script that overrides the offending code/values just-in-time — never mutate the source.**
+- **Single container, `DEV=true`.** `init.sh` runs `make start-support`, then (because `DEV=true`) `make migrate-dev` + `make dev` — i.e. **runs from source via nodemon/tsx with hot-reload, migrations auto-applied.** No `dist/` step, no manual migrate.
+- **External services switch by env.** `PGHOST` set ⇒ internal Postgres skipped; `REDIS_HOST` set ⇒ internal Redis skipped. **S3 has no clean skip** (s3rver derives its port from `PL_S3_ENDPOINT`, checks localhost) — keep S3 internal.
+- **The build needs an override (solved).** PL's `Dockerfile` uses `COPY --parents` (the `1-labs` frontend) without a `# syntax=` directive, so plain `docker build` fails (`unknown flag: --parents`). `scripts/build-image.sh` prepends `# syntax=docker/dockerfile:1-labs` to a throwaway copy and builds with `buildx` — PL main untouched. **The general pattern: override offending code/values just-in-time; never mutate the source.**
 
 ## The model: build once → warm → reset
 
-1. **Build once.** `pl-debug:base` from a PL checkout (deps+build baked). Rebuild **only** when the Dockerfile or deps change — never per journey. (Or `docker pull prairielearn/prairielearn` to skip building.)
-2. **Boot once, keep warm.** Bring the stack up and leave it up across iterations. Code reaches the container by image rebuild (layer-cached) or hot-reload (if the mount/deps issue is solved). Don't `down`/`up` per run.
-3. **Reset state fast — golden template DB (chosen mechanism).** After the first migrate+seed, snapshot a golden DB; reset per run by recreating from it. Seconds, not minutes.
+1. **Build once.** `pl-debug:base` from a PL checkout (deps+build baked) via `build-image.sh`. Rebuild **only** when the Dockerfile or deps change. (Or `docker pull prairielearn/prairielearn` to skip building.)
+2. **Boot once, keep warm.** Bring the stack up and leave it up across iterations — don't `down`/`up` per run (a cold boot is minutes).
+3. **Reset state fast — golden template DB.** After the first migrate+seed, snapshot a golden DB; reset per run by recreating the app DB from it (seconds, not minutes).
 
-### Golden-template-DB reset (the primary)
-```
-# once, after first boot + seed (exampleCourse, dev users):
-CREATE DATABASE pl_golden TEMPLATE postgres;     -- or template from the seeded db
-# per run/iteration reset (no client connected to the target):
+### Golden-template-DB reset
+
+Run PL on a **named** app DB (e.g. `pl`), not the default `postgres` (you can't drop/template the maintenance DB, and it holds live connections).
+
+```sql
+-- once, after first boot + seed:
+CREATE DATABASE pl_golden TEMPLATE pl;
+-- per run (kick PL off the target first, then recreate from golden):
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'pl';
 DROP DATABASE pl;  CREATE DATABASE pl TEMPLATE pl_golden;   -- Postgres file-copies → ~seconds
 ```
-Pair with `redis-cli FLUSHALL` and clearing the s3rver dir. Postgres must be reachable to `DROP/CREATE` (externalize Postgres, or run these via `docker compose exec` inside the warm container).
 
-## Optimization menu (apply as needed)
-- **Build:** build-once + reuse; BuildKit layer cache; code never in the cached layers that matter (bind-mount or top layer only).
+PL's connection pool reconnects after the swap. Pair with `redis-cli FLUSHALL` and clearing the s3rver dir. Run these via `docker compose exec` inside the warm container, or externalize Postgres for direct access.
+
+## Validated by booting it (empirical, not assumed)
+
+- **The baked image boots a real PL.** `docker run -e DEV=true pl-debug:base` → internal services + migrate-dev + `make dev`; `/pl` serves `[DEV] Home | PrairieLearn`, `/pl/dev_login` → 302 → logged in as **admin**.
+- **Port collision is real.** A host process on `[::1]:<port>` (e.g. another project's dev server) shadows `localhost`, so you hit the wrong app and **a 200 lies.** Use a free, uncommon host port and curl `127.0.0.1` (IPv4), or publish to `127.0.0.1:<port>`. **Always verify the page `<title>`, never trust a bare 200.**
+- **Persona = effective-user cookies.** PL reads `req.cookies.pl2_requested_uid` / `pl2_requested_course_role` / `pl2_requested_course_instance_role` (legacy `pl_*`). Log in via `/pl/dev_login` (dev admin), then set those cookies to view as student/instructor — *not* headers. (Full Playwright flow still to verify live.)
+
+## Optimization menu
+
+- **Build:** build-once + reuse; BuildKit layer cache; keep code out of the cached layers that matter.
 - **Boot:** warm container (no down/up); skip external-grader/workspace support (don't mount the docker socket) unless the issue needs it; `tmpfs` for the Postgres data dir for fresh-each-run speed.
-- **State:** golden template DB (primary); `docker commit` a seeded container to `pl-debug:seeded` to **swap whole-filesystem snapshots**; tar a named Postgres volume for portable snapshots; `git` in the worktree to reset code.
-- **Swap:** code is the worktree → switch issue/branch by repointing the mount or `git checkout`; state by template reset.
+- **State:** golden template DB (primary); `docker commit` a seeded container to `pl-debug:seeded` to swap whole-filesystem snapshots; tar a named Postgres volume for portable snapshots; `git` in the worktree to reset code.
 
-## Reset checklist (between iterations/journeys)
-1. `DROP/CREATE DATABASE pl TEMPLATE pl_golden` (or restore snapshot)
+## Reset checklist (between iterations)
+
+1. terminate PL conns → `DROP/CREATE DATABASE pl TEMPLATE pl_golden`
 2. `redis-cli FLUSHALL`; clear s3rver data
 3. worktree: `git checkout -- .` / `inject-trace.sh --revert` if needed
 4. container stays **up** — only the state was reset
 
-## Status / open empirical questions (resolve at first boot, don't pre-guess)
-- Which `node_modules` strategy actually works for serving the worktree's code (bake vs volume vs in-container deps).
-- The exact persona-switch flow (`/pl/dev_login` + effective user) → drives the `setPersona` rewrite.
-- Whether to externalize Postgres (for snapshot/reset convenience) or run template-DB reset inside the warm container.
+## Still open (resolve next, by booting — don't pre-guess)
+
+- **Getting the *worktree's* code into the container** (the baked boot ran PL main): bake a per-worktree image (`build-image.sh <tag> <worktree>`; rebuild = layer-cached) vs. bind-mount only the worktree's **source subdirs** (`apps/prairielearn/src`, `/python`, `/elements`) over the baked image so `node_modules` isn't shadowed and nodemon hot-reloads. Test the subdir-mount path.
+- Whether to externalize Postgres or run template reset inside the warm container.
