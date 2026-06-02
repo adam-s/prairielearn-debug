@@ -22,7 +22,7 @@ Invoke: `/debug-issue 12345` · `/debug-issue --pr 67890`
 - Confirm the worktree is on the right branch: `git -C <worktree> status`.
 
 ### 3. SCAN — reproduce empirically at the smallest sufficient layer
-- **Run it; don't just read it.** Inject tracing **closest to the issue first** (use the **trace** skill): `./scripts/inject-trace.sh --worktree <wt>` then place ring-0 `trace()` calls in the suspect file. Run, and read the timeline.
+- **Run it; don't just read it.** Fast inner loop: **slice isolation** (the **slice** skill) — pull the suspect function/module out and exercise it with instrumented inputs/intermediates/outputs. Outer loop for anything that needs the real system: the booted stack. Either way inject tracing **closest to the issue first** (the **trace** skill): `./scripts/inject-trace.sh --worktree <wt>` then ring-0 `trace()` calls in the suspect file. Run, and read the timeline.
 - Pick the smallest layer that *exhibits* the bug: a unit test/snippet with trace calls for a pure function; the rendered page for a UI bug. For a browser case write `scenario.ts` (**journey-run** skill: persona, render-gate, screenshots) and `./scripts/run-journey.sh --issue N` (containers, seed, **before** screenshot + merged trace).
 - **GATE:** the run produced evidence — a trace line and/or a broken-state screenshot — that *shows* the reported failure. Reasoning without a run does not pass. If it can't run, fix the harness so it can.
 

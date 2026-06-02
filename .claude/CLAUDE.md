@@ -27,7 +27,7 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
 - **Render-gate the browser.** Never screenshot a blank/500 and call it fine. Never wait on `networkidle` — PL's socket keeps it from firing.
 - **Empirical evidence, not reasoning.** This harness exists to *run PL under your control and watch what happens.* Reproduce and verify by **running the code with injected timestamped trace logs** (ring 0 first) and, for any rendered surface, **before/after image capture** — the trace timeline and the screenshots are the evidence. Reasoning from source is a *hypothesis to test by running*, never a substitute. You have total license to inject logs and change any code to make the behavior observable (see "Total license"). If you cannot run it, the harness is broken — fix the harness (boot path, deps) rather than fall back to reading code and calling it done.
 - **Reproduce before you fix; verify after.** A fix without an empirical before/after — trace evidence, and an image diff for any visual bug — is a guess.
-- **Smallest sufficient layer.** Run-and-observe at the smallest layer that *exhibits* the bug — a unit test or short snippet with trace calls for a pure function; the rendered page with screenshots for a UI bug (you cannot see a rendering bug without rendering). "Smallest" scales the layer; it never means *don't run it*. When you drop a layer, **replicate the unit's runtime assumptions** (working directory, resource paths, env): a unit often resolves files/config relative to where it normally runs, not your shell. The full browser/DB journey is for bugs that *need* the browser or DB.
+- **Smallest sufficient layer.** Run-and-observe at the smallest layer that *exhibits* the bug. The default move is **slice isolation** (the **slice** skill): pull the suspect function/module out of the app and drive it directly with crafted inputs, tracing its **inputs, intermediates, and return** against expected values — the first intermediate that diverges is the bug. Use the rendered page with screenshots when the bug is visual (you cannot see a rendering bug without rendering); the full browser/DB journey only when the bug *needs* the browser or DB. "Smallest" scales the layer; it never means *don't run it*. When you isolate a slice, **replicate its runtime assumptions** (working directory, resource paths, env), and if its module pulls heavy deps you can't load, cut the function free or stub them — "won't import" is not a reason to fall back to reasoning.
 - **Smallest sufficient fix.** Find the smallest change that makes the symptom disappear — often that is *removing* code, not adding it. But smallest ≠ partial: also **retire what the fix makes redundant** and keep a **single source of truth** — when you change how a condition is represented, trace its existing consumers and consolidate rather than leaving two fields that encode the same fact. Don't add machinery the fix is meant to remove; do leave the code coherent. Then red-team your own fix against sibling inputs in the same class: does it re-create the failure for a neighbor?
 
 ## Layout
@@ -42,7 +42,7 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
     control-surfaces.md     (every trace seam + Playwright surface — WHERE to inject)
     anthropic-conventions.md (.claude artifact conventions)
   rules/               (journey-workflow, worktree-boundaries)
-  skills/              (debug-issue, trace, journey-run, red-team)
+  skills/              (debug-issue, slice, trace, journey-run, red-team)
 scripts/
   spawn-journey.sh     (issue/PR → worktree + journey templates)
   inject-trace.sh      (install trace spine; --wide for whole-layer; --revert)
@@ -59,6 +59,7 @@ journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, sc
 ## Skills
 
 - **debug-issue** — the full-journey orchestrator (`/debug-issue N`).
+- **slice** — isolate a function/module and exercise it with instrumented inputs/intermediates/outputs; the fastest empirical (inner) loop.
 - **trace** — concentric timestamped logging; the core debugging loop.
 - **journey-run** — Playwright: personas, render-gating, before/after screenshots.
 - **red-team** — adversarial bug-hunt of a diff/PR before you trust a fix.
