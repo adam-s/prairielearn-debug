@@ -7,7 +7,7 @@ description: Drive a PrairieLearn Playwright journey — persona switching (stud
 
 Execute a journey's Playwright scenario and capture evidence. Helpers live in [@pldebug/dev-tools/journey](../../packages/dev-tools/src/journey.ts); surfaces are mapped in [reference/control-surfaces.md](../../reference/control-surfaces.md) Part B.
 
-Invoke: `/journey-run 12345` · `/journey-run 12345 --variant after-fix` · `/journey-run 12345 --watch`
+Invoke: `/journey-run 12345` · `/journey-run 12345 --variant after-fix` · `/journey-run 12345 --teardown`
 
 ## Before running
 - The journey must exist (`spawn-journey.sh`) with a real `scenario.ts`.
@@ -33,8 +33,8 @@ test('reproduce', async ({ page, context }) => {
 - **Numbered shots** tell the before/after story: `01-…`, `02-…`, then `…-after-fix` on the verify run. `shot()` is **token-optimized** — viewport JPEG downscaled to ~1024px at low quality (Claude tokenizes by dimensions), so reading a screenshot is cheap. Pass `{ fullPage: true }` only when the bug needs the whole page.
 
 ## Run
-`./scripts/run-journey.sh --issue N [--variant after-fix] [--ring 1] [--watch]`
-Spins fresh containers, health-checks Postgres/Redis/app, seeds via `setup.sh`, runs the scenario, captures screenshots + logs + `db-before/after.sql` + the merged trace.
+`./scripts/run-journey.sh --issue N [--variant after-fix] [--ring 1] [--teardown]`
+Ensures the warm stack is up, resets state from the golden template (~14s), seeds via `setup.sh` (in-container), runs the scenario with **host-side Playwright** against `127.0.0.1:HOST_PORT`, and captures token-optimized screenshots + logs + the merged trace.
 
 ## Persona × route matrix (for "regressions across roles")
 Loop the key routes as student / instructor / admin; diff the screenshots. Access-control and render bugs surface as a cell that differs from the others. Pair with **trace** to see *why* a cell differs.

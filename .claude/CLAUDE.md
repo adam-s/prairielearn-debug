@@ -48,7 +48,8 @@ scripts/
   build-image.sh       (build pl-debug image our way — overrides PL's Dockerfile in our space)
   spawn-journey.sh     (issue/PR → worktree + journey templates)
   inject-trace.sh      (install trace spine; --wide for whole-layer; --revert)
-  run-journey.sh       (containers + seed + scenario + capture; --ring N, --variant, --watch)
+  run-journey.sh       (warm boot + golden reset + host Playwright + capture; --variant, --ring N, --teardown)
+  db-reset.sh          (golden-template state reset, ~14s) · pl-entrypoint.sh (boot override: named DB)
   cleanup.sh           (down + worktree remove + artifacts)
 packages/
   debug/               (@pldebug/trace — TS + Python trace spine)
@@ -69,9 +70,10 @@ journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, sc
 ## Commands
 
 ```bash
+./scripts/build-image.sh                          # once (+ npm install + npx playwright install chromium)
 ./scripts/spawn-journey.sh --issue 12345          # or --pr 67890
 ./scripts/inject-trace.sh  --worktree <wt>        # spine; add --wide for ring 2
-./scripts/run-journey.sh   --issue 12345          # --variant after-fix | --ring 1 | --watch
+./scripts/run-journey.sh   --issue 12345          # warm; --variant after-fix | --ring 1 | --teardown
 ./scripts/cleanup.sh       --issue 12345          # --keep-artifacts
 ```
 
