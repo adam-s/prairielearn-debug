@@ -8,6 +8,8 @@
  *
  * See reference/control-surfaces.md Part B for the surfaces these drive.
  */
+import { writeFileSync } from 'node:fs';
+
 import type { Page, BrowserContext, APIRequestContext } from '@playwright/test';
 
 export type Persona = 'student' | 'instructor' | 'admin';
@@ -102,18 +104,48 @@ export async function gotoRendered(
   return { rendered: true, status };
 }
 
+export interface ShotOptions extends JourneyOptions {
+  fullPage?: boolean; // default false — viewport only (a tall full-page costs more tokens)
+  maxWidth?: number; // default 1024 — downscale target; Claude tokenizes by dimensions
+  quality?: number; // default 45 — JPEG quality; minimum that stays legible
+}
+
+/**
+ * Downscale + recompress a screenshot for cheap LLM consumption.
+ *
+ * Claude tokenizes an image by its pixel dimensions (~w*h/750), so the real
+ * lever is *downscaling*, not file size. We cap the width (default 1024) and use
+ * a low JPEG quality — the waypoint dev-tools pattern (sharp, ~1024px, low q).
+ * `sharp` is imported lazily and optional: without it we fall back to the JPEG
+ * Playwright already produced (still far cheaper than a full-page PNG).
+ */
+async function optimizeForLLM(buf: Buffer, maxWidth: number, quality: number): Promise<Buffer> {
+  try {
+    const sharp = (await import('sharp')).default;
+    return await sharp(buf)
+      .resize({ width: maxWidth, withoutEnlargement: true })
+      .jpeg({ quality })
+      .toBuffer();
+  } catch {
+    return buf; // sharp unavailable — Playwright JPEG is already small
+  }
+}
+
 let stepCounter = 0;
-/** Numbered step screenshot into the artifacts dir: 01-..., 02-..., ... */
-export async function shot(
-  page: Page,
-  name: string,
-  opts: JourneyOptions = {},
-): Promise<string> {
+/**
+ * Numbered, token-optimized step screenshot: `01-<name>.jpg`, `02-...`.
+ * Viewport-only JPEG, downscaled to ~1024px at low quality — minimal tokens when
+ * Claude reads it. Pass `{ fullPage: true }` only when the bug needs the whole page.
+ */
+export async function shot(page: Page, name: string, opts: ShotOptions = {}): Promise<string> {
   const dir = opts.artifactsDir ?? DEFAULT_ARTIFACTS;
+  const maxWidth = opts.maxWidth ?? 1024;
+  const quality = opts.quality ?? 45;
   stepCounter += 1;
   const n = String(stepCounter).padStart(2, '0');
-  const file = `${dir}/${n}-${name}.png`;
-  await page.screenshot({ path: file, fullPage: true });
+  const raw = await page.screenshot({ type: 'jpeg', quality, fullPage: opts.fullPage ?? false });
+  const file = `${dir}/${n}-${name}.jpg`;
+  writeFileSync(file, await optimizeForLLM(raw, maxWidth, quality));
   return file;
 }
 

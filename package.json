@@ -1,0 +1,14 @@
+{
+  "name": "prairielearn-debug-runner",
+  "private": true,
+  "type": "module",
+  "description": "Host-side journey runner: drives the warm PL container with Playwright and captures token-optimized evidence.",
+  "workspaces": ["packages/*"],
+  "scripts": {
+    "journey": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.60.0",
+    "sharp": "^0.33.5"
+  }
+}

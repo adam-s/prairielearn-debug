@@ -11,3 +11,7 @@ node_modules/
 # OS / editor
 .DS_Store
 *.swp
+
+# Playwright run outputs
+test-result*.json
+test-results/

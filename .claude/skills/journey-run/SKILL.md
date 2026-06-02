@@ -30,7 +30,7 @@ test('reproduce', async ({ page, context }) => {
 ```
 - **Never use `networkidle`** — PL holds a socket.io connection open, so it never fires. `gotoRendered` waits on `domcontentloaded` + settle and checks for error pages.
 - **Render-gate every screenshot.** A blank page that "looks fine" is the #1 false repro.
-- **Numbered shots** tell the before/after story: `01-…`, `02-…`, then `…-after-fix` on the verify run.
+- **Numbered shots** tell the before/after story: `01-…`, `02-…`, then `…-after-fix` on the verify run. `shot()` is **token-optimized** — viewport JPEG downscaled to ~1024px at low quality (Claude tokenizes by dimensions), so reading a screenshot is cheap. Pass `{ fullPage: true }` only when the bug needs the whole page.
 
 ## Run
 `./scripts/run-journey.sh --issue N [--variant after-fix] [--ring 1] [--watch]`
@@ -47,4 +47,4 @@ Loop the key routes as student / instructor / admin; diff the screenshots. Acces
 Per-step screenshot list + render-gate status per route + the failing/now-passing assertion. Point at `/tmp/prairielearn-debug/<id>/`.
 
 ## Cleanup
-Without `--watch`, `run-journey.sh` runs `docker compose down` itself. If you used `--watch`, tear down when done. The Stop hook reaps any tracked background procs.
+The stack stays **warm** between runs (boot once; state resets from the golden template in ~14s). Pass `--teardown` to stop it when you're done with the journey. The Stop hook reaps any tracked background procs.

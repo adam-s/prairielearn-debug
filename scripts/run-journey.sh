@@ -1,25 +1,29 @@
 #!/usr/bin/env bash
 #
-# run-journey.sh — spin containers, seed, run the Playwright scenario, capture
-# artifacts + the merged trace timeline. Fresh state each run.
+# run-journey.sh — warm-boot journey runner (see .claude/reference/boot-and-state.md).
 #
-# Usage (from anywhere):
+# Ensures the PL stack is UP (boots once, stays warm), resets state from the
+# golden template (~seconds), then drives the scenario with HOST-side Playwright
+# against the running PL and captures token-optimized evidence + the merged trace.
+# Does NOT down/up per run.
+#
+# Usage:
 #   ./scripts/run-journey.sh --issue 12345
 #   ./scripts/run-journey.sh --pr 67890 --variant after-fix
-#   ./scripts/run-journey.sh --issue 12345 --ring 1      # limit trace field
-#   ./scripts/run-journey.sh --issue 12345 --watch       # leave containers up
+#   ./scripts/run-journey.sh --issue 12345 --ring 1          # limit trace field
+#   ./scripts/run-journey.sh --issue 12345 --teardown        # down the stack when done
 #
 set -euo pipefail
 
 HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISSUE_ID="" PR_ID="" VARIANT="" RING="" WATCH=false
+ISSUE_ID="" PR_ID="" VARIANT="" RING="" TEARDOWN=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --issue) ISSUE_ID="$2"; shift 2 ;;
     --pr) PR_ID="$2"; shift 2 ;;
     --variant) VARIANT="-$2"; shift 2 ;;
     --ring) RING="$2"; shift 2 ;;
-    --watch) WATCH=true; shift ;;
+    --teardown) TEARDOWN=true; shift ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -31,76 +35,76 @@ else echo "usage: $0 --issue <N> | --pr <N>  (or run from a journey dir)" >&2; e
 fi
 
 JOURNEY_DIR="$HARNESS_DIR/journeys/$JOURNEY_ID"
-WORKTREE_PATH="/tmp/prairielearn-debug-worktrees/$JOURNEY_ID/prairielearn"
+export WORKTREE_PATH="/tmp/prairielearn-debug-worktrees/$JOURNEY_ID/prairielearn"
 ARTIFACTS_DIR="/tmp/prairielearn-debug/$JOURNEY_ID"
-HOST_PORT="${PL_HOST_PORT:-3001}"
+export ARTIFACTS_DIR
+export JOURNEY_ID
+export HOST_PORT="${PL_HOST_PORT:-3010}"
 
-[[ -f "$JOURNEY_DIR/setup.sh" ]]    || { echo "error: $JOURNEY_DIR/setup.sh missing (spawn first)" >&2; exit 1; }
-[[ -f "$JOURNEY_DIR/scenario.ts" ]] || { echo "error: $JOURNEY_DIR/scenario.ts missing" >&2; exit 1; }
+[[ -f "$JOURNEY_DIR/scenario.ts" ]] || { echo "error: $JOURNEY_DIR/scenario.ts missing (spawn first)" >&2; exit 1; }
 [[ -d "$WORKTREE_PATH" ]]           || { echo "error: worktree missing at $WORKTREE_PATH (spawn first)" >&2; exit 1; }
-command -v docker >/dev/null        || { echo "error: docker not found" >&2; exit 1; }
+command -v docker >/dev/null         || { echo "error: docker not found" >&2; exit 1; }
 
-echo "=== Running $JOURNEY_ID$VARIANT ==="
+CONTAINER="pl-$JOURNEY_ID"
+BASE_URL="http://127.0.0.1:$HOST_PORT"
 mkdir -p "$ARTIFACTS_DIR/logs" "$ARTIFACTS_DIR/screenshots"
 
-# Export everything docker-compose interpolates.
-export JOURNEY_DIR WORKTREE_PATH ARTIFACTS_DIR HOST_PORT
+# trace spine activation (read by the worktree's injected @pldebug/trace)
 export PL_TRACE=1
 export PL_TRACE_FILE="/workspace/artifacts/logs/trace$VARIANT.log"
 export PL_TRACE_RING="${RING:-99}"
 
-cd "$HARNESS_DIR"
-echo "Starting containers (trace ring ≤ $PL_TRACE_RING)…"
-docker compose down -v 2>/dev/null || true
-docker compose up -d --build
+echo "=== journey $JOURNEY_ID$VARIANT  ($BASE_URL) ==="
 
-# --- health checks ---------------------------------------------------------
-echo -n "Waiting for services"
-for _ in $(seq 1 90); do
-  if docker compose exec -T postgres pg_isready -U postgres >/dev/null 2>&1 \
-     && docker compose exec -T redis redis-cli ping >/dev/null 2>&1 \
-     && curl -sf "http://localhost:$HOST_PORT/pl" >/dev/null 2>&1; then
-    echo " — ready"; break
-  fi
-  echo -n "."; sleep 1
-done
-if ! curl -sf "http://localhost:$HOST_PORT/pl" >/dev/null 2>&1; then
-  echo ""; echo "error: app never became healthy"; docker compose logs app | tail -50
-  [[ "$WATCH" == true ]] || docker compose down
-  exit 1
+# 1. image (build once, our way)
+docker image inspect pl-debug:base >/dev/null 2>&1 || "$HARNESS_DIR/scripts/build-image.sh"
+
+# 2. ensure the stack is UP (warm — don't down/up per run)
+cd "$HARNESS_DIR"
+if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
+  echo "booting warm stack (first run)…"
+  docker compose up -d
 fi
 
-# --- DB snapshot (before) --------------------------------------------------
-docker compose exec -T postgres pg_dump -U postgres postgres > "$ARTIFACTS_DIR/db-before$VARIANT.sql" 2>/dev/null || true
+# 3. wait for /pl
+echo -n "waiting for /pl"
+for _ in $(seq 1 90); do
+  curl -sf "$BASE_URL/pl" >/dev/null 2>&1 && { echo " — ready"; break; }
+  echo -n "."; sleep 2
+done
+curl -sf "$BASE_URL/pl" >/dev/null 2>&1 || { echo ""; echo "error: PL not reachable"; docker logs "$CONTAINER" | tail -40; exit 1; }
 
-# --- seed ------------------------------------------------------------------
-echo "Seeding (setup.sh)…"
-docker compose exec -T app bash /workspace/journey/setup.sh || echo "  (setup.sh returned non-zero)"
+# 4. fresh state from golden (first call snapshots; later calls reset in ~14s)
+"$HARNESS_DIR/scripts/db-reset.sh" "$JOURNEY_ID"
 
-# --- scenario --------------------------------------------------------------
-echo "Running scenario…"
-docker compose exec -T \
-  -e PL_BASE_URL="http://localhost:$HOST_PORT" \
-  -e PL_ARTIFACTS_DIR="/workspace/artifacts/screenshots" \
-  app bash -lc \
-  "cd /workspace/prairielearn/apps/prairielearn && npx playwright test /workspace/journey/scenario.ts --reporter=json > /workspace/artifacts/test-result$VARIANT.json 2>/workspace/artifacts/logs/playwright$VARIANT.log" \
+# 5. seed issue-specific data (optional) — runs inside the container
+if [[ -f "$JOURNEY_DIR/setup.sh" ]]; then
+  echo "seeding (setup.sh)…"
+  docker exec -i "$CONTAINER" bash < "$JOURNEY_DIR/setup.sh" || echo "  (setup.sh returned non-zero)"
+fi
+
+# 6. run the scenario with HOST-side Playwright against the warm PL
+echo "running scenario…"
+PL_BASE_URL="$BASE_URL" \
+PL_ARTIFACTS_DIR="$ARTIFACTS_DIR/screenshots" \
+PL_JOURNEY_DIR="$JOURNEY_DIR" \
+PL_TEST_RESULT="$ARTIFACTS_DIR/test-result$VARIANT.json" \
+  npx playwright test "$JOURNEY_DIR/scenario.ts" --config "$HARNESS_DIR/playwright.config.ts" \
   || echo "  (scenario reported failures — expected when reproducing a bug)"
 
-# --- capture ---------------------------------------------------------------
-echo "Capturing artifacts…"
-docker compose logs app      > "$ARTIFACTS_DIR/logs/app$VARIANT.log" 2>&1 || true
-docker compose logs postgres > "$ARTIFACTS_DIR/logs/db$VARIANT.log"  2>&1 || true
-docker compose exec -T postgres pg_dump -U postgres postgres > "$ARTIFACTS_DIR/db-after$VARIANT.sql" 2>/dev/null || true
+# 7. capture
+docker logs "$CONTAINER" > "$ARTIFACTS_DIR/logs/app$VARIANT.log" 2>&1 || true
 
 echo ""
-echo "✓ Done. Artifacts: $ARTIFACTS_DIR"
-echo "  merged trace : $ARTIFACTS_DIR/logs/trace$VARIANT.log"
-echo "  inspect      : sort '$ARTIFACTS_DIR/logs/trace$VARIANT.log' | less"
-echo "                 tsx packages/dev-tools/src/trace-reader.ts '$ARTIFACTS_DIR/logs/trace$VARIANT.log'"
+echo "✓ done. artifacts: $ARTIFACTS_DIR"
+echo "  screenshots : $ARTIFACTS_DIR/screenshots/  (token-optimized jpg)"
+echo "  trace       : $ARTIFACTS_DIR/logs/trace$VARIANT.log   (sort | tsx packages/dev-tools/src/trace-reader.ts)"
 ls -1 "$ARTIFACTS_DIR/screenshots" 2>/dev/null | sed 's/^/  shot: /' || true
 
-if [[ "$WATCH" == true ]]; then
-  echo ""; echo "(--watch) containers left running. Re-run scenario or 'docker compose down' when done."
-else
+# 8. stay warm unless teardown
+if [[ "$TEARDOWN" == true ]]; then
+  echo "tearing down stack (--teardown)…"
   docker compose down
+else
+  echo "(stack left warm — next run resets state in ~14s; './scripts/run-journey.sh ... --teardown' to stop)"
 fi
