@@ -23,7 +23,7 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
 - **Total license inside the worktree.** The boundary above says *where* you may edit; this says *how freely*: **anything goes in the worktree to make setup work and reproduce/fix the bug.** Rewrite PL source, patch the Dockerfile, pin or add dependencies, edit migrations, change config, add a shim, stub a flaky external call, or temporarily disable a check that blocks boot. The worktree is disposable and the trace injection is reverted at the end — so don't be conservative. If the app won't start or the bug won't reproduce, changing PL's own code is the expected move, not a last resort. This license is the freedom to **get unstuck** — touch anything to make it boot and reproduce. It does not change the *shape* of the eventual bug fix, which still follows **Smallest sufficient fix** below; nor does it loosen surgical *trace* injection, which still follows the concentric ring model.
 - **Concentric tracing.** Start at ring 0 (the suspect code). Widen to ring 1 (its boundary) / ring 2 (whole layer) *only on a miss*. A 5000-line trace you can't read is a failure. See `packages/debug/README.md`.
 - **One timeline.** Every layer appends to `/tmp/prairielearn-debug/<id>/logs/trace.log` with an ISO-ms timestamp first and a correlation id. `sort` it for true cross-process order. Carry the `call_id` across the TS⇄Python boundary or you can't line up the two sides.
-- **Containers are ephemeral.** Fresh state each run (`docker compose down -v` between runs). Stale Postgres/S3 state causes false repros.
+- **Boot once; reset state, not containers.** The running stack is the backbone — build the image once and keep it **warm** across iterations (a cold boot is minutes). Get *fresh state* each run by resetting the DB from a **golden template** (+ flush Redis/S3) — seconds, not a `down`/`up`. Stale *state* causes false repros; stale *containers* just waste time. A boot that won't work is a **P0 harness bug to fix** (override the Dockerfile/config in our space — never PL main), never a reason to downgrade to reading code. See [reference/boot-and-state.md](./reference/boot-and-state.md).
 - **Render-gate the browser.** Never screenshot a blank/500 and call it fine. Never wait on `networkidle` — PL's socket keeps it from firing.
 - **Empirical evidence, not reasoning.** This harness exists to *run PL under your control and watch what happens.* Reproduce and verify by **running the code with injected timestamped trace logs** (ring 0 first) and, for any rendered surface, **before/after image capture** — the trace timeline and the screenshots are the evidence. Reasoning from source is a *hypothesis to test by running*, never a substitute. You have total license to inject logs and change any code to make the behavior observable (see "Total license"). If you cannot run it, the harness is broken — fix the harness (boot path, deps) rather than fall back to reading code and calling it done.
 - **Reproduce before you fix; verify after.** A fix without an empirical before/after — trace evidence, and an image diff for any visual bug — is a guess.
@@ -40,10 +40,12 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
   reference/
     architecture-patterns.md (how PL flows: request/question/grading/sync — WHAT you're tracing)
     control-surfaces.md     (every trace seam + Playwright surface — WHERE to inject)
+    boot-and-state.md       (boot PL once + warm + golden-template reset — HOW to run it)
     anthropic-conventions.md (.claude artifact conventions)
   rules/               (journey-workflow, worktree-boundaries)
   skills/              (debug-issue, slice, trace, journey-run, red-team)
 scripts/
+  build-image.sh       (build pl-debug image our way — overrides PL's Dockerfile in our space)
   spawn-journey.sh     (issue/PR → worktree + journey templates)
   inject-trace.sh      (install trace spine; --wide for whole-layer; --revert)
   run-journey.sh       (containers + seed + scenario + capture; --ring N, --variant, --watch)
@@ -76,7 +78,7 @@ journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, sc
 ## Don't
 
 - Don't edit PL main, or the harness repo while debugging an issue (worktree only).
-- Don't parallelize journeys, skip health checks, or keep containers up between runs.
+- Don't parallelize journeys or skip health checks. *Do* keep the stack warm and reset state from the golden template between runs — don't cold `down`/`up` each time.
 - Don't trace the whole app first — go ring 0 outward.
 - Don't trust a passing scenario as a repro until it has actually shown the reported failure.
 - Don't post to a GitHub issue/PR without the user's explicit go-ahead.
