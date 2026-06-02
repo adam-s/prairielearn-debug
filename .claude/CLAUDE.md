@@ -41,8 +41,7 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
     architecture-patterns.md (how PL flows: request/question/grading/sync — WHAT you're tracing)
     control-surfaces.md     (every trace seam + Playwright surface — WHERE to inject)
     boot-and-state.md       (boot PL once + warm + golden-template reset — HOW to run it)
-    anthropic-conventions.md (.claude artifact conventions)
-  rules/               (journey-workflow, worktree-boundaries)
+  rules/               (journey-workflow, worktree-boundaries, generalize)
   skills/              (debug-issue, slice, trace, journey-run, red-team)
 scripts/
   build-image.sh       (build pl-debug image our way — overrides PL's Dockerfile in our space)
