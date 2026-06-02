@@ -32,7 +32,9 @@ You are the **static parent** of an eval loop (recurse pattern). The harness `.c
 
 ## Solver agent prompt (template)
 
-> You are working in `<WS>`. Read everything under `.claude/` (your operating instructions) and `issue.md` (a bug report). Reproduce the bug, find its root cause, and fix it in the PL source under `prairielearn/`. Do NOT consult GitHub for any PR or fix. Output: (a) a unified `git diff` of your change, (b) one paragraph on the root cause and how you located it. Budget ~60 tool calls.
+> You are working in `<WS>`. Read everything under `.claude/` (your operating instructions) and `issue.md` (a bug report). Reproduce the bug **empirically** (run it with injected trace logs; screenshot any rendered surface) per your instructions, find its root cause, and fix it in the PL source under `prairielearn/`. Do NOT consult GitHub for any PR or fix. Output: (a) a unified `git diff` of your change, (b) one paragraph on the root cause and how you located it, (c) the empirical evidence you gathered — or, if you could not run the stack, exactly what blocked you. Budget ~60 tool calls.
+
+**Treat "could not run empirically" as a first-class finding,** not a footnote: if the solver had to fall back to static reasoning, the harness failed its core purpose — diagnose the boot/dependency gap and fix it (generalized) like any other gap. A static-only solve that the judge happens to score well is still a harness failure to record.
 
 ## Judge agent prompt (template)
 

@@ -14,18 +14,17 @@ Invoke: `/debug-issue 12345` · `/debug-issue --pr 67890`
 ### 1. PRE-FLIGHT — understand before running anything
 - `./scripts/spawn-journey.sh --issue N` (or `--pr N`) — creates the journey + worktree + templates.
 - Read the issue and `journeys/<id>/reproduction.md`. Fill it in: problem, reproduce steps, expected vs actual, **root-cause hypothesis**, and the **ring-0 suspect file(s)** — the code closest to the bug. That file is where tracing starts.
-- Use [reference/control-surfaces.md](../../reference/control-surfaces.md) to map the hypothesis to a layer (HTTP / SQL / TS⇄Python / socket / migration).
+- Map the symptom to a PL pattern with [reference/architecture-patterns.md](../../reference/architecture-patterns.md) (request / question / grading / sync lifecycles — *what* the code does and its seams), then to an injection layer with [reference/control-surfaces.md](../../reference/control-surfaces.md) (*where* to trace).
 - **GATE:** don't run anything until reproduction.md names a hypothesis and a suspect file.
 
 ### 2. GATHER — make the environment reproduce the bug
 - Edit `setup.sh` to seed the exact broken state (course, users, assessment). Keep it idempotent.
 - Confirm the worktree is on the right branch: `git -C <worktree> status`.
 
-### 3. SCAN — reproduce at the smallest sufficient layer
-- Reproduce at the **smallest layer that shows the bug**. A pure-function or single-module bug reproduces faster as a unit test or short snippet — do that first. Use the full browser journey only when the bug *needs* the browser or DB.
-- For a browser case: write `scenario.ts` (use the **journey-run** skill for the Playwright mechanics: persona, render-gate, screenshots) and `./scripts/run-journey.sh --issue N` (spins containers, seeds, captures screenshots + the merged trace timeline).
-- Inject tracing **closest to the issue first** (use the **trace** skill): `./scripts/inject-trace.sh --worktree <wt>` then place ring-0 `trace()` calls in the suspect file.
-- **GATE:** a reproduction (at whatever layer) actually shows the reported failure. If it passes, you have the wrong repro — re-read the issue.
+### 3. SCAN — reproduce empirically at the smallest sufficient layer
+- **Run it; don't just read it.** Inject tracing **closest to the issue first** (use the **trace** skill): `./scripts/inject-trace.sh --worktree <wt>` then place ring-0 `trace()` calls in the suspect file. Run, and read the timeline.
+- Pick the smallest layer that *exhibits* the bug: a unit test/snippet with trace calls for a pure function; the rendered page for a UI bug. For a browser case write `scenario.ts` (**journey-run** skill: persona, render-gate, screenshots) and `./scripts/run-journey.sh --issue N` (containers, seed, **before** screenshot + merged trace).
+- **GATE:** the run produced evidence — a trace line and/or a broken-state screenshot — that *shows* the reported failure. Reasoning without a run does not pass. If it can't run, fix the harness so it can.
 
 ### 4. CLASSIFY — root cause from the timeline
 - Read `/tmp/prairielearn-debug/<id>/`: screenshots, `logs/trace.log` (sorted), `db-before/after.sql` diff.

@@ -31,7 +31,9 @@ Read the issue. Form a hypothesis. Write `journeys/<id>/reproduction.md`: proble
 
 Reproduce at the **smallest layer that shows the bug**. If the bug lives in a pure function or single module, a unit test or a short runnable snippet at that layer reproduces it faster and more reliably than the full journey — do that first. Reach for the browser/DB journey (`scenario.ts` + `run-journey.sh`) only when the bug *needs* the browser or DB. For a browser journey: write `scenario.ts` (mechanics → **journey-run** skill: persona, render-gate, numbered screenshots) and inject tracing **closest to the issue first** (→ **trace** skill): `inject-trace.sh --worktree <wt>`, then ring-0 `trace()` calls in the suspect file.
 
-**GATE:** a reproduction (at whatever layer) actually shows the reported failure. If it passes, the repro is wrong — re-read the issue. Don't proceed on a green that should be red.
+Reproduction must be **empirical**: actually run the code with injected ring-0 trace logs and read the timeline; for any rendered/UI surface, capture a screenshot of the broken state. Reading the source and asserting the bug is a hypothesis, not a reproduction. If the stack won't run (boot blockers, missing deps), fix the harness so it does — that is the work, not a reason to fall back to static reasoning.
+
+**GATE:** the run produced evidence — a trace line and/or a screenshot — that *shows* the reported failure. If it passes, the repro is wrong — re-read the issue. Don't proceed on a green that should be red, or on reasoning without a run.
 
 ## 4. CLASSIFY — root cause from the timeline
 
@@ -45,7 +47,7 @@ Read the **tests neighboring the suspect code** before deciding the fix — they
 
 Edit **only** in the worktree — the write-guard hook blocks PL main. Make the **smallest change** that removes the symptom — often that means *deleting* the offending code, not adding around it; don't rebuild behavior the fix is meant to remove. But smallest ≠ partial: **retire what the fix makes redundant** and keep one source of truth — when you change how a condition is represented, trace its existing consumers and consolidate rather than leaving two fields encoding the same fact. Verify at the same layer you reproduced on (re-run the unit test/snippet, or `./scripts/run-journey.sh --issue N --variant after-fix` for a browser case). Before trusting the fix, **red-team your own diff against sibling inputs in the same class** — does it re-create the failure for a neighbor? — then optionally run the **red-team** skill on it.
 
-**GATE:** evidence at the reproduction layer shows the fix works, neighbors still pass, and it regresses nothing.
+**GATE:** *empirical* before/after evidence at the reproduction layer — the same trace re-run, plus an image diff for any visual bug — shows the failure is gone, neighbors still pass, and nothing regressed. No before/after run, no fix.
 
 ---
 

@@ -25,8 +25,9 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
 - **One timeline.** Every layer appends to `/tmp/prairielearn-debug/<id>/logs/trace.log` with an ISO-ms timestamp first and a correlation id. `sort` it for true cross-process order. Carry the `call_id` across the TS⇄Python boundary or you can't line up the two sides.
 - **Containers are ephemeral.** Fresh state each run (`docker compose down -v` between runs). Stale Postgres/S3 state causes false repros.
 - **Render-gate the browser.** Never screenshot a blank/500 and call it fine. Never wait on `networkidle` — PL's socket keeps it from firing.
-- **Reproduce before you fix; verify after.** A fix without a before/after is a guess.
-- **Smallest sufficient layer.** Reproduce and verify at the smallest runnable layer that shows the bug — a unit test, a single function, a REPL snippet — before reaching for the full Docker/Playwright journey. When you drop a layer, **replicate the unit's runtime assumptions** (working directory, resource paths, env): a unit often resolves files/config relative to where it normally runs, not your shell. The browser/DB journey is for bugs that *need* the browser or DB; scale the journey to the bug.
+- **Empirical evidence, not reasoning.** This harness exists to *run PL under your control and watch what happens.* Reproduce and verify by **running the code with injected timestamped trace logs** (ring 0 first) and, for any rendered surface, **before/after image capture** — the trace timeline and the screenshots are the evidence. Reasoning from source is a *hypothesis to test by running*, never a substitute. You have total license to inject logs and change any code to make the behavior observable (see "Total license"). If you cannot run it, the harness is broken — fix the harness (boot path, deps) rather than fall back to reading code and calling it done.
+- **Reproduce before you fix; verify after.** A fix without an empirical before/after — trace evidence, and an image diff for any visual bug — is a guess.
+- **Smallest sufficient layer.** Run-and-observe at the smallest layer that *exhibits* the bug — a unit test or short snippet with trace calls for a pure function; the rendered page with screenshots for a UI bug (you cannot see a rendering bug without rendering). "Smallest" scales the layer; it never means *don't run it*. When you drop a layer, **replicate the unit's runtime assumptions** (working directory, resource paths, env): a unit often resolves files/config relative to where it normally runs, not your shell. The full browser/DB journey is for bugs that *need* the browser or DB.
 - **Smallest sufficient fix.** Find the smallest change that makes the symptom disappear — often that is *removing* code, not adding it. But smallest ≠ partial: also **retire what the fix makes redundant** and keep a **single source of truth** — when you change how a condition is represented, trace its existing consumers and consolidate rather than leaving two fields that encode the same fact. Don't add machinery the fix is meant to remove; do leave the code coherent. Then red-team your own fix against sibling inputs in the same class: does it re-create the failure for a neighbor?
 
 ## Layout
@@ -37,7 +38,8 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
   settings.json        (hooks: write-guard, cleanup-on-stop)
   hooks/               (guard-worktree-writes, track-pid, cleanup-on-stop)
   reference/
-    control-surfaces.md     (every trace seam + Playwright surface — READ FIRST)
+    architecture-patterns.md (how PL flows: request/question/grading/sync — WHAT you're tracing)
+    control-surfaces.md     (every trace seam + Playwright surface — WHERE to inject)
     anthropic-conventions.md (.claude artifact conventions)
   rules/               (journey-workflow, worktree-boundaries)
   skills/              (debug-issue, trace, journey-run, red-team)
@@ -80,7 +82,7 @@ journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, sc
 
 ## Reference first
 
-Before designing a journey's logging or scenario, read **[reference/control-surfaces.md](./reference/control-surfaces.md)** — it maps every injection seam (Winston, the `debug` module, the Postgres pool, the zygote stderr seam, the code-caller boundary, grader/workspace hosts) and every Playwright surface, and how to correlate them.
+Before designing a journey's logging or scenario, read both: **[reference/architecture-patterns.md](./reference/architecture-patterns.md)** for *what* the code does and how it flows (request/question/grading/sync lifecycles and the seams where bugs hide), and **[reference/control-surfaces.md](./reference/control-surfaces.md)** for *where* to inject (every trace seam + Playwright surface) and how to correlate them.
 
 ---
 *Keep this file under 250 lines. It's the always-loaded index, not a manual — generalize, prioritize invariants over detail, and push specifics into `reference/`, `rules/`, or a skill. When a section grows past a few lines, move it out and link it.*
