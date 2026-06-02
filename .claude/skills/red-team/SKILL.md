@@ -5,7 +5,7 @@ description: Adversarial bug-hunting review of a PrairieLearn diff, PR, or workt
 
 # red-team
 
-Adversarial review of a PL change. Find **real, triggerable bugs** with a concrete failure path — not nits. Read-only; output is the artifact. Scope: a PR, a worktree diff, or named files.
+Adversarial review of a PL change. Find **real, triggerable bugs** with a concrete failure path — not nits. Read-only; output is the artifact. Scope: a PR, a worktree diff, or named files — **including your own fix**: a good first use is to red-team a patch you just wrote against sibling inputs in the same class as the bug (does it re-create the failure for a neighbor?).
 
 ## Setup (skim, don't deep-read — you're hunting, not summarizing)
 Establish the change set: `git -C <worktree> diff` (or `gh pr diff N`). Then skim the load-bearing surfaces it touches, using [reference/control-surfaces.md](../../reference/control-surfaces.md) for where the seams are:

@@ -26,6 +26,8 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
 - **Containers are ephemeral.** Fresh state each run (`docker compose down -v` between runs). Stale Postgres/S3 state causes false repros.
 - **Render-gate the browser.** Never screenshot a blank/500 and call it fine. Never wait on `networkidle` — PL's socket keeps it from firing.
 - **Reproduce before you fix; verify after.** A fix without a before/after is a guess.
+- **Smallest sufficient layer.** Reproduce and verify at the smallest runnable layer that shows the bug — a unit test, a single function, a REPL snippet — before reaching for the full Docker/Playwright journey. The browser/DB journey is for bugs that *need* the browser or DB; many bugs reproduce faster and more reliably one layer down. Scale the journey to the bug.
+- **Smallest sufficient fix.** Find the smallest change that makes the symptom disappear — often that is *removing* code, not adding it. Before adding logic, ask whether the buggy behavior should simply be deleted, and whether the maintainers intended the surrounding behavior at all. Then red-team your own fix against sibling inputs in the same class: does it re-create the failure for a neighbor?
 
 ## Layout
 

@@ -29,21 +29,23 @@ Read the issue. Form a hypothesis. Write `journeys/<id>/reproduction.md`: proble
 
 ## 3. SCAN — reproduce the bug with Playwright + trace
 
-Write `scenario.ts` (mechanics → **journey-run** skill: persona, render-gate, numbered screenshots). Inject tracing **closest to the issue first** (→ **trace** skill): `inject-trace.sh --worktree <wt>`, then ring-0 `trace()` calls in the suspect file. Run: `./scripts/run-journey.sh --issue N`.
+Reproduce at the **smallest layer that shows the bug**. If the bug lives in a pure function or single module, a unit test or a short runnable snippet at that layer reproduces it faster and more reliably than the full journey — do that first. Reach for the browser/DB journey (`scenario.ts` + `run-journey.sh`) only when the bug *needs* the browser or DB. For a browser journey: write `scenario.ts` (mechanics → **journey-run** skill: persona, render-gate, numbered screenshots) and inject tracing **closest to the issue first** (→ **trace** skill): `inject-trace.sh --worktree <wt>`, then ring-0 `trace()` calls in the suspect file.
 
-**GATE:** the scenario actually shows the reported failure. If it passes, the repro is wrong — re-read the issue. Don't proceed on a green that should be red.
+**GATE:** a reproduction (at whatever layer) actually shows the reported failure. If it passes, the repro is wrong — re-read the issue. Don't proceed on a green that should be red.
 
 ## 4. CLASSIFY — root cause from the timeline
 
 Read `/tmp/prairielearn-debug/<id>/`: the sorted `logs/trace.log`, screenshots, `db-before/after.sql` diff. `tsx packages/dev-tools/src/trace-reader.ts <trace.log> --corr <id>` shows one request across Node/SQL/Python and the slowest gap (the stall). If ring 0 didn't reveal it, **widen** (ring 1 → boundary, ring 2 → whole layer) and re-run. Concentric, not all-at-once.
 
+Read the **tests neighboring the suspect code** before deciding the fix — they encode invariants your change must preserve, and reveal whether the surrounding behavior is intentional or incidental. A fix that passes the reported case but breaks a neighbor is not a fix.
+
 **GATE:** root cause stated in one sentence, backed by a concrete artifact (a trace line, a screenshot, a DB diff). No guessing into BUILD.
 
 ## 5. BUILD — fix in the worktree, verify before/after
 
-Edit **only** in the worktree — the write-guard hook blocks PL main. Re-run: `./scripts/run-journey.sh --issue N --variant after-fix`. Compare before/after screenshots + traces: the failing assertion now passes, no new errors. Optionally run the **red-team** skill on the diff before trusting it.
+Edit **only** in the worktree — the write-guard hook blocks PL main. Make the **smallest change** that removes the symptom — often that means *deleting* the offending code, not adding around it; don't rebuild behavior the fix is meant to remove. Verify at the same layer you reproduced on (re-run the unit test/snippet, or `./scripts/run-journey.sh --issue N --variant after-fix` for a browser case). Before trusting the fix, **red-team your own diff against sibling inputs in the same class** — does it re-create the failure for a neighbor? — then optionally run the **red-team** skill on it.
 
-**GATE:** before/after evidence shows the fix works and regresses nothing.
+**GATE:** evidence at the reproduction layer shows the fix works, neighbors still pass, and it regresses nothing.
 
 ---
 

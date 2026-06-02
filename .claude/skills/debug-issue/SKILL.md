@@ -21,11 +21,11 @@ Invoke: `/debug-issue 12345` · `/debug-issue --pr 67890`
 - Edit `setup.sh` to seed the exact broken state (course, users, assessment). Keep it idempotent.
 - Confirm the worktree is on the right branch: `git -C <worktree> status`.
 
-### 3. SCAN — reproduce with Playwright + trace
-- Write `scenario.ts` (use the **journey-run** skill for the Playwright mechanics: persona, render-gate, screenshots).
+### 3. SCAN — reproduce at the smallest sufficient layer
+- Reproduce at the **smallest layer that shows the bug**. A pure-function or single-module bug reproduces faster as a unit test or short snippet — do that first. Use the full browser journey only when the bug *needs* the browser or DB.
+- For a browser case: write `scenario.ts` (use the **journey-run** skill for the Playwright mechanics: persona, render-gate, screenshots) and `./scripts/run-journey.sh --issue N` (spins containers, seeds, captures screenshots + the merged trace timeline).
 - Inject tracing **closest to the issue first** (use the **trace** skill): `./scripts/inject-trace.sh --worktree <wt>` then place ring-0 `trace()` calls in the suspect file.
-- `./scripts/run-journey.sh --issue N` — spins containers, seeds, runs the scenario, captures screenshots + the merged trace timeline.
-- **GATE:** the scenario must actually reproduce the reported failure. If it passes, you have the wrong repro — re-read the issue.
+- **GATE:** a reproduction (at whatever layer) actually shows the reported failure. If it passes, you have the wrong repro — re-read the issue.
 
 ### 4. CLASSIFY — root cause from the timeline
 - Read `/tmp/prairielearn-debug/<id>/`: screenshots, `logs/trace.log` (sorted), `db-before/after.sql` diff.
@@ -33,10 +33,11 @@ Invoke: `/debug-issue 12345` · `/debug-issue --pr 67890`
 - If ring-0 didn't reveal it, **widen the field** (trace skill: `--wide` / higher ring), re-run. Concentric, not all-at-once.
 - **GATE:** state the root cause in one sentence with evidence (a trace line, a screenshot, a DB diff) before editing code.
 
-### 5. BUILD — fix in the worktree, verify with before/after
+### 5. BUILD — smallest fix in the worktree, verify before/after
 - Edit **only** in the worktree (`/tmp/prairielearn-debug-worktrees/<id>/prairielearn/`). The write-guard hook blocks edits to PL main.
-- Re-run: `./scripts/run-journey.sh --issue N --variant after-fix`.
-- Compare before/after screenshots + traces. Confirm the failing assertion now passes and no new errors appear.
+- Make the **smallest change** that removes the symptom — often *deleting* code, not adding around it. Read the neighboring tests first for invariants you must not break.
+- Verify at the layer you reproduced on (re-run the unit test/snippet, or `run-journey.sh --variant after-fix` for a browser case). Confirm the failure is gone and neighbors still pass.
+- **Red-team your own diff** against sibling inputs in the same class before trusting it.
 
 ## Output
 A short report: hypothesis → repro → root cause (with evidence) → fix → before/after. Offer to post to the issue/PR (don't post without the user's go-ahead).

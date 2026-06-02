@@ -1,0 +1,15 @@
+{
+  "issue": 14926,
+  "pr": 14928,
+  "title": "Question traverse process double-unescapes HTML content",
+  "base_commit": "7bead5ebdee8c488769b3b67a5044aee238f4fc3",
+  "buggy_tree_note": "base_commit is the merge parent (master tip before the fix); the bug is present there. The local PrairieLearn checkout is already past the fix.",
+  "files": [
+    "apps/prairielearn/python/prairielearn/internal/traverse.py",
+    "apps/prairielearn/python/test/traverse_test.py"
+  ],
+  "layer": "python",
+  "grading": "judge",
+  "scrubbed": "issue.md keeps the user-facing symptom + repro only. The original issue body contained the reporter's own diagnosis (named html_unescape, linked traverse.py lines, included a failing test) — removed to avoid handing the agent the root cause and a pointer to the fix.",
+  "ground_truth_summary": "Remove the html_unescape call in traverse.py::prepare_text (return html_escape(text) instead of html_escape(html_unescape(text))) and delete the now-stale workaround comment; add a regression test."
+}
