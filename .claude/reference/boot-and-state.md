@@ -35,6 +35,8 @@ PL's connection pool reconnects after the swap. Pair with `redis-cli FLUSHALL` a
 - **The baked image boots a real PL.** `docker run -e DEV=true pl-debug:base` → internal services + migrate-dev + `make dev`; `/pl` serves `[DEV] Home | PrairieLearn`, `/pl/dev_login` → 302 → logged in as **admin**.
 - **Port collision is real.** A host process on `[::1]:<port>` (e.g. another project's dev server) shadows `localhost`, so you hit the wrong app and **a 200 lies.** Use a free, uncommon host port and curl `127.0.0.1` (IPv4), or publish to `127.0.0.1:<port>`. **Always verify the page `<title>`, never trust a bare 200.**
 - **Persona = effective-user cookies.** PL reads `req.cookies.pl2_requested_uid` / `pl2_requested_course_role` / `pl2_requested_course_instance_role` (legacy `pl_*`). Log in via `/pl/dev_login` (dev admin), then set those cookies to view as student/instructor — *not* headers. (Full Playwright flow still to verify live.)
+- **Run model: baked image + worktree source-subdir mounts (confirmed).** Mounting the worktree's `apps/prairielearn/{src,python,elements}` over `pl-debug:base` runs **our** code (a worktree-only marker fired) with nodemon hot-reload, and **does not shadow `node_modules`** (we mount source subdirs, not the whole `/PrairieLearn`). This is the run model: build the image once, mount the worktree's source over it, keep warm.
+- **Inject-and-observe works end-to-end (confirmed).** A timestamped `console.error` added to a route handler hot-reloaded and fired in the running app's logs on the next request — precise-timestamp debug logging on real PL, the whole point. (It also revealed the home handler runs twice per request — observability paying off immediately.)
 
 ## Optimization menu
 
@@ -51,5 +53,5 @@ PL's connection pool reconnects after the swap. Pair with `redis-cli FLUSHALL` a
 
 ## Still open (resolve next, by booting — don't pre-guess)
 
-- **Getting the *worktree's* code into the container** (the baked boot ran PL main): bake a per-worktree image (`build-image.sh <tag> <worktree>`; rebuild = layer-cached) vs. bind-mount only the worktree's **source subdirs** (`apps/prairielearn/src`, `/python`, `/elements`) over the baked image so `node_modules` isn't shadowed and nodemon hot-reloads. Test the subdir-mount path.
+- **Named-DB wiring for golden-template reset:** the exact way to set `postgresqlDatabase` to a non-`postgres` name in the dev container (env var vs mounted `config.json`), then snapshot `pl_golden` and time a `DROP/CREATE … TEMPLATE` reset.
 - Whether to externalize Postgres or run template reset inside the warm container.
