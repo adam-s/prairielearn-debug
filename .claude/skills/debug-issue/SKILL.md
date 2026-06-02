@@ -36,7 +36,7 @@ Invoke: `/debug-issue 12345` · `/debug-issue --pr 67890`
 - Edit **only** in the worktree (`/tmp/prairielearn-debug-worktrees/<id>/prairielearn/`). The write-guard hook blocks edits to PL main.
 - Make the **smallest change** that removes the symptom — often *deleting* code, not adding around it. Read the neighboring tests first for invariants you must not break. Smallest ≠ partial: retire code the fix makes redundant and keep one source of truth (trace the consumers of any value you change).
 - Verify at the layer you reproduced on (re-run the unit test/snippet, or `run-journey.sh --variant after-fix` for a browser case). Confirm the failure is gone and neighbors still pass.
-- **Red-team your own diff** against sibling inputs in the same class before trusting it.
+- **Red-team your own diff** against sibling inputs in the same class before trusting it — and confirm it didn't silently drop a side-effect the old code provided: if your fix **removes a broad refresh** (a full reload, a redirect, a refetch, a global re-render), every surface that mechanism used to update must still update in its place. Enumerate those surfaces; reason about the ones a narrow repro can't exhibit.
 
 ## Output
 A short report: hypothesis → repro → root cause (with evidence) → fix → before/after. **Always produce a human-readable fix summary alongside the fix** — write `fix-summary.md` into the artifacts dir: plain-language *problem*, *root cause*, *what changed and why*, and the *evidence* (trace line / screenshot / test), so a maintainer understands it at a glance. This is the basis for an eventual PR/issue writeup — but **do not create, finish, or post a PR or issue** (no `gh pr/issue create`, no comments) without the user's explicit go-ahead.

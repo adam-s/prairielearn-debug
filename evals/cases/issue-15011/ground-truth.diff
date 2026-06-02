@@ -1,0 +1,134 @@
+diff --git a/apps/prairielearn/src/components/RubricSettings.tsx b/apps/prairielearn/src/components/RubricSettings.tsx
+index 05e9257f0e3..7fdda28d727 100644
+--- a/apps/prairielearn/src/components/RubricSettings.tsx
++++ b/apps/prairielearn/src/components/RubricSettings.tsx
+@@ -72,6 +72,7 @@ export function RubricSettings({
+   csrfToken,
+   aiGradingStats,
+   context,
++  onSaved,
+ }: {
+   hasCourseInstancePermissionEdit: boolean;
+   assessmentQuestion: StaffAssessmentQuestion;
+@@ -79,6 +80,10 @@ export function RubricSettings({
+   csrfToken: string;
+   aiGradingStats: AiGradingGeneralStats | null;
+   context: Record<string, any>;
++  onSaved?: (data: {
++    rubric_data: RubricData | null;
++    aiGradingStats: AiGradingGeneralStats | null;
++  }) => void;
+ }) {
+   const showAiGradingStats = Boolean(aiGradingStats);
+   const rubricItemsWithDisagreementCount = aiGradingStats?.rubric_stats ?? {};
+@@ -567,6 +572,7 @@ export function RubricSettings({
+         if (use_rubric) {
+           setShowSavedNotification(true);
+         }
++        onSaved?.({ rubric_data: rubricData, aiGradingStats: data.aiGradingStats ?? null });
+       } else {
+         window.location.replace(res.url);
+       }
+diff --git a/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/AssessmentQuestionManualGrading.html.tsx b/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/AssessmentQuestionManualGrading.html.tsx
+index 87eab1b043f..92f572db86c 100644
+--- a/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/AssessmentQuestionManualGrading.html.tsx
++++ b/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/AssessmentQuestionManualGrading.html.tsx
+@@ -75,10 +75,10 @@ function AssessmentQuestionManualGradingInner({
+   aiGradingEnabled,
+   aiSubmissionGroupingEnabled,
+   initialAiGradingMode,
+-  rubricData,
++  rubricData: initialRubricData,
+   instanceQuestionGroups,
+   courseStaff,
+-  aiGradingStats,
++  aiGradingStats: initialAiGradingStats,
+   initialOngoingJobSequenceTokens,
+   numOpenInstances,
+   questionTitle,
+@@ -93,6 +93,8 @@ function AssessmentQuestionManualGradingInner({
+   const [showAiGradingUnavailableModal, setShowAiGradingUnavailableModal] = useState(false);
+ 
+   const [aiGradingMode, setAiGradingMode] = useState(initialAiGradingMode);
++  const [rubricData, setRubricData] = useState(initialRubricData);
++  const [aiGradingStats, setAiGradingStats] = useState(initialAiGradingStats);
+ 
+   // AI grading is available only if the question uses manual grading.
+   const isAiGradingAvailable = (assessmentQuestion.max_manual_points ?? 0) > 0;
+@@ -184,6 +186,13 @@ function AssessmentQuestionManualGradingInner({
+         aiGradingRelativeCosts={aiGradingRelativeCosts}
+         onSetGroupInfoModalState={setGroupInfoModalState}
+         onSetConflictModalState={setConflictModalState}
++        onRubricSettingsSaved={({ rubric_data, aiGradingStats: newAiGradingStats }) => {
++          setRubricData(rubric_data);
++          setAiGradingStats(newAiGradingStats);
++          void queryClient.invalidateQueries({
++            queryKey: trpc.manualGrading.instances.queryKey(),
++          });
++        }}
+       />
+ 
+       <GroupInfoModal
+diff --git a/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/assessmentQuestion.tsx b/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/assessmentQuestion.tsx
+index 8b6e5862ed4..940d3f8a324 100644
+--- a/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/assessmentQuestion.tsx
++++ b/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/assessmentQuestion.tsx
+@@ -32,6 +32,7 @@ import { typedAsyncHandler } from '../../../lib/res-locals.js';
+ import { getOngoingJobSequenceIds } from '../../../lib/server-jobs.js';
+ import { getUrl } from '../../../lib/url.js';
+ import { createAuthzMiddleware } from '../../../middlewares/authzHelper.js';
++import { selectAssessmentQuestionById } from '../../../models/assessment-question.js';
+ import { selectCourseInstanceGraderStaff } from '../../../models/course-instances.js';
+ 
+ import { AssessmentQuestionManualGrading } from './AssessmentQuestionManualGrading.html.js';
+@@ -297,7 +298,18 @@ router.post(
+           grader_guidelines: req.body.grader_guidelines,
+           authn_user_id: res.locals.authn_user.id,
+         });
+-        res.redirect(req.originalUrl);
++        const updatedAssessmentQuestion = await selectAssessmentQuestionById(
++          res.locals.assessment_question.id,
++        );
++        const rubric_data = await manualGrading.selectRubricData({
++          assessment_question: updatedAssessmentQuestion,
++        });
++        const aiGradingEnabled = await features.enabledFromLocals('ai-grading', res.locals);
++        const aiGradingStats =
++          aiGradingEnabled && updatedAssessmentQuestion.ai_grading_mode
++            ? await calculateAiGradingStats(updatedAssessmentQuestion)
++            : null;
++        res.json({ rubric_data, aiGradingStats });
+       } catch (err) {
+         res.status(500).send({ err: String(err) });
+       }
+diff --git a/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/components/AssessmentQuestionTable.tsx b/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/components/AssessmentQuestionTable.tsx
+index 86530770f1a..959a7b5d865 100644
+--- a/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/components/AssessmentQuestionTable.tsx
++++ b/apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/components/AssessmentQuestionTable.tsx
+@@ -97,6 +97,10 @@ interface AssessmentQuestionTableProps {
+   aiGradingRelativeCosts: Record<string, string>;
+   onSetGroupInfoModalState: (modalState: GroupInfoModalState) => void;
+   onSetConflictModalState: (modalState: ConflictModalState) => void;
++  onRubricSettingsSaved: (data: {
++    rubric_data: RubricData | null;
++    aiGradingStats: AiGradingGeneralStats | null;
++  }) => void;
+   mutations: ReturnType<typeof useManualGradingActions>;
+ }
+ 
+@@ -147,6 +151,7 @@ export function AssessmentQuestionTable({
+   aiGradingRelativeCosts,
+   onSetGroupInfoModalState,
+   onSetConflictModalState,
++  onRubricSettingsSaved,
+   mutations,
+ }: AssessmentQuestionTableProps) {
+   const trpc = useTRPC();
+@@ -647,6 +652,7 @@ export function AssessmentQuestionTable({
+             assessment_tid: assessment.tid!,
+             question_qid: questionQid,
+           }}
++          onSaved={onRubricSettingsSaved}
+         />
+       </div>
+       {aiGradingMode && (

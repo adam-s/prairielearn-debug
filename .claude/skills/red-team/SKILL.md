@@ -25,6 +25,7 @@ Establish the change set: `git -C <worktree> diff` (or `gh pr diff N`). Then ski
 6. **Sockets** — a subscriber error swallowed; event delivered to the wrong room; reconnect dropping state.
 7. **Auth / boundary** — missing instructor/admin check on a route or action; CSRF token not enforced; dev-auth header trusted in prod path.
 8. **Migrations** — non-idempotent; missing down/rollback; column used before it's added; long lock on a big table.
+9. **Removed-mechanism side-effects** — a change that replaces a broad refresh (full page reload, redirect, refetch, global re-render) with a narrower in-place update silently stops refreshing everything *else* that mechanism touched: enumerate each surface the old path re-rendered (sibling panels, derived columns/counts, lists) and confirm each still updates. A narrow repro may not exhibit the stale surface — reason about it even when you can't trigger it.
 
 ## Verify before reporting
 For each candidate, state the **trigger**: the input/sequence/role that fires it. If you can't name a trigger, it's a hunch — drop it or mark it LOW/uncertain. Prefer confirming against the trace timeline (the **trace** skill) over speculation.

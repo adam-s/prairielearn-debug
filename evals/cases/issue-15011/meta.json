@@ -1,0 +1,18 @@
+{
+  "issue": 15011,
+  "pr": 15012,
+  "title": "Manual grading rubric settings should not refresh on save",
+  "subsystem": "instructor/manual-grading rubric (client behavior)",
+  "base_commit": "114e214d870213b58a6cd4308bc1ca46014f6556",
+  "buggy_tree_note": "base is the PR base (2026-05-15). At base, saving rubric settings does a full page reload (server POST + redirect). pl-debug:base must be rebuilt at THIS commit — deps differ from the iter-006 (April) image.",
+  "files": [
+    "apps/prairielearn/src/components/RubricSettings.tsx",
+    "apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/AssessmentQuestionManualGrading.html.tsx",
+    "apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/assessmentQuestion.tsx",
+    "apps/prairielearn/src/pages/instructorAssessmentManualGrading/assessmentQuestion/components/AssessmentQuestionTable.tsx"
+  ],
+  "grading": "judge",
+  "leak_terms": ["AI agreement", "fetch(", "ajax", "no full page reload", "redirect"],
+  "scrubbed": "issue.md keeps Problem (save refreshes the page) + Expected (no reload, update in place) + a repro path. Removed the reporter's 'Scope' section, which named the two AI-agreement display states that must stay in sync after the in-place save — that is the implementation detail the solver should discover by testing, not be handed.",
+  "ground_truth_summary": "Saving rubric settings did a full page reload (server POST then redirect). The fix saves in place (client fetch to the POST handler, which returns updated state instead of redirecting) and updates the two AI-agreement displays — within rubric items and the AI-agreement column — without a reload. 4 files, ~+36/-3 net (134-line diff): RubricSettings.tsx, AssessmentQuestionManualGrading.html.tsx, assessmentQuestion.tsx (POST handler), components/AssessmentQuestionTable.tsx."
+}
