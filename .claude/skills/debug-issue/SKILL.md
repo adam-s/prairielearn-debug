@@ -35,7 +35,7 @@ Invoke: `/debug-issue 12345` · `/debug-issue --pr 67890`
 
 ### 5. BUILD — smallest fix in the worktree, verify before/after
 - Edit **only** in the worktree (`/tmp/prairielearn-debug-worktrees/<id>/prairielearn/`). The write-guard hook blocks edits to PL main.
-- Make the **smallest change** that removes the symptom — often *deleting* code, not adding around it. Read the neighboring tests first for invariants you must not break.
+- Make the **smallest change** that removes the symptom — often *deleting* code, not adding around it. Read the neighboring tests first for invariants you must not break. Smallest ≠ partial: retire code the fix makes redundant and keep one source of truth (trace the consumers of any value you change).
 - Verify at the layer you reproduced on (re-run the unit test/snippet, or `run-journey.sh --variant after-fix` for a browser case). Confirm the failure is gone and neighbors still pass.
 - **Red-team your own diff** against sibling inputs in the same class before trusting it.
 

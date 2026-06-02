@@ -43,7 +43,7 @@ Read the **tests neighboring the suspect code** before deciding the fix — they
 
 ## 5. BUILD — fix in the worktree, verify before/after
 
-Edit **only** in the worktree — the write-guard hook blocks PL main. Make the **smallest change** that removes the symptom — often that means *deleting* the offending code, not adding around it; don't rebuild behavior the fix is meant to remove. Verify at the same layer you reproduced on (re-run the unit test/snippet, or `./scripts/run-journey.sh --issue N --variant after-fix` for a browser case). Before trusting the fix, **red-team your own diff against sibling inputs in the same class** — does it re-create the failure for a neighbor? — then optionally run the **red-team** skill on it.
+Edit **only** in the worktree — the write-guard hook blocks PL main. Make the **smallest change** that removes the symptom — often that means *deleting* the offending code, not adding around it; don't rebuild behavior the fix is meant to remove. But smallest ≠ partial: **retire what the fix makes redundant** and keep one source of truth — when you change how a condition is represented, trace its existing consumers and consolidate rather than leaving two fields encoding the same fact. Verify at the same layer you reproduced on (re-run the unit test/snippet, or `./scripts/run-journey.sh --issue N --variant after-fix` for a browser case). Before trusting the fix, **red-team your own diff against sibling inputs in the same class** — does it re-create the failure for a neighbor? — then optionally run the **red-team** skill on it.
 
 **GATE:** evidence at the reproduction layer shows the fix works, neighbors still pass, and it regresses nothing.
 

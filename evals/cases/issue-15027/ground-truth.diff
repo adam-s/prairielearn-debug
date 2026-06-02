@@ -1,0 +1,57 @@
+diff --git a/apps/prairielearn/elements/pl-file-editor/pl-file-editor.js b/apps/prairielearn/elements/pl-file-editor/pl-file-editor.js
+index 98a21941133..ac9df0eede5 100644
+--- a/apps/prairielearn/elements/pl-file-editor/pl-file-editor.js
++++ b/apps/prairielearn/elements/pl-file-editor/pl-file-editor.js
+@@ -83,7 +83,9 @@ window.PLFileEditor = function (uuid, options) {
+ 
+   this.initSettingsButton(uuid);
+ 
+-  this.initRestoreOriginalButton();
++  if (!options.readOnly) {
++    this.initRestoreOriginalButton();
++  }
+ };
+ 
+ window.PLFileEditor.prototype.syncSettings = function () {
+diff --git a/apps/prairielearn/elements/pl-file-editor/pl-file-editor.mustache b/apps/prairielearn/elements/pl-file-editor/pl-file-editor.mustache
+index ba2c80611e9..0e34364fd11 100644
+--- a/apps/prairielearn/elements/pl-file-editor/pl-file-editor.mustache
++++ b/apps/prairielearn/elements/pl-file-editor/pl-file-editor.mustache
+@@ -6,7 +6,7 @@ $(function() {
+     new window.PLFileEditor(UUID, {
+         originalContents: "{{original_file_contents}}",
+         currentContents: "{{current_file_contents}}",
+-        readOnly: {{read_only}},
++        readOnly: {{#editable}}false{{/editable}}{{^editable}}true{{/editable}},
+         aceMode: {{#ace_mode}}"{{ace_mode}}"{{/ace_mode}}{{^ace_mode}}undefined{{/ace_mode}},
+         aceModePath: {{#ace_mode_path}}"{{ace_mode_path}}"{{/ace_mode_path}}{{^ace_mode_path}}undefined{{/ace_mode_path}},
+         aceTheme: {{#ace_theme}}"{{ace_theme}}"{{/ace_theme}}{{^ace_theme}}undefined{{/ace_theme}},
+@@ -64,6 +64,7 @@ $(function() {
+             <div class="card-footer">Preview</div>
+             <div class="preview p-2 mathjax_process"></div>
+         {{/preview}}
++        {{#editable}}
+         <div class="card-footer d-flex">
+             <div class="ms-auto">
+                 <button type="button" class="btn btn-outline-secondary btn-sm restore-original">Restore original file</button>
+@@ -73,6 +74,7 @@ $(function() {
+                 </div>
+             </div>
+         </div>
++        {{/editable}}
+     </div>
+     {{submission}}
+ </div>
+diff --git a/apps/prairielearn/elements/pl-file-editor/pl-file-editor.py b/apps/prairielearn/elements/pl-file-editor/pl-file-editor.py
+index 8e24001ce77..876c9188701 100644
+--- a/apps/prairielearn/elements/pl-file-editor/pl-file-editor.py
++++ b/apps/prairielearn/elements/pl-file-editor/pl-file-editor.py
+@@ -131,7 +131,7 @@ def render(element_html: str, data: pl.QuestionData) -> str:
+         "max_lines": max_lines,
+         "auto_resize": auto_resize,
+         "preview": preview,
+-        "read_only": "false" if data["editable"] else "true",
++        "editable": data["editable"],
+         "uuid": uuid,
+         "focus": focus,
+         "question": True,

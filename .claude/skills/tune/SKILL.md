@@ -19,7 +19,7 @@ You are the **static parent** of an eval loop (recurse pattern). The harness `.c
 ## The loop
 
 1. **Prepare the case** (once per issue): `evals/cases/<issue>/` holds `issue.md` (scrubbed — symptom + repro, no fix pointers), `ground-truth.diff` (the merged PR), `meta.json` (`base_commit` = buggy tree). Scrub aggressively: remove PR/issue numbers, permalinks, named root-causes, and any test the reporter wrote.
-2. **Set up the blind workspace:** `./evals/bin/setup-blind.sh <iter>`. Confirm its leakage check passes.
+2. **Set up the blind workspace:** `./evals/bin/setup-blind.sh <case-id> <iter>` (e.g. `issue-15027 002`). Confirm its leakage check passes (it reads `base_commit`/`pr`/`leak_terms` from the case `meta.json` — no case specifics live in the script).
 3. **Run the blind solver** (one `Agent`): its entire world is the `/tmp` workspace. Tell it only: read `.claude/` and `issue.md`, reproduce and fix the bug, output a unified diff + a one-paragraph root cause. Capture → `evals/runs/iter-<n>/solver-answer.diff`. Save its process notes.
 4. **Run the blind judge** (one `Agent`): give it only the solver diff, `ground-truth.diff`, and `issue.md`. It scores same-root-cause? / same-effect? and lists concrete gaps in the solver's *process*. Capture → `judge-verdict.md`.
 5. **Diagnose** → `diagnosis.md`. For each gap ask: *which instruction was soft, missing, or contradictory such that a blind agent went wrong?* Record `FINDING → ROOT CAUSE → FIX (general text) → FILE → GENERALIZED=yes/no`. Mental model: "would a fresh agent reading these files make the choice I'd make?" If not, that's the gap.

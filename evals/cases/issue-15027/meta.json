@@ -1,0 +1,17 @@
+{
+  "issue": 15027,
+  "pr": 15028,
+  "title": "Restore original file button clears contents when editing is disabled",
+  "base_commit": "e098fd8cb780abc4fe8a42dccbcb95711f3ca851",
+  "buggy_tree_note": "base_commit is the merge parent (master tip before the fix); the bug is present there.",
+  "files": [
+    "apps/prairielearn/elements/pl-file-editor/pl-file-editor.js",
+    "apps/prairielearn/elements/pl-file-editor/pl-file-editor.mustache",
+    "apps/prairielearn/elements/pl-file-editor/pl-file-editor.py"
+  ],
+  "layer": "frontend-element",
+  "grading": "judge",
+  "leak_terms": ["editable", "initRestoreOriginalButton"],
+  "scrubbed": "issue.md keeps the user-facing symptom + repro only; removed the attached video URL. The issue never named the fix, so no diagnosis removal was needed.",
+  "ground_truth_summary": "Gate the restore-original affordance on editability: render the restore-button card-footer only {{#editable}}, only call initRestoreOriginalButton() when !options.readOnly, and pass `editable` to the template instead of a derived read_only string."
+}
