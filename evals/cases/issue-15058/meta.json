@@ -1,0 +1,13 @@
+{
+  "issue": null,
+  "pr": 15058,
+  "title": "Fix handling of pl-drawing objects with numeric labels",
+  "subsystem": "element/pl-drawing (client-JS option parsing)",
+  "base_commit": "82a5eb9a3ea043e913ed0cc0335d9caed5f5b499",
+  "buggy_tree_note": "PR base (2026-05-22). At base, the pl-drawing client option parser runs Number() over EVERY option key, so a numeric-looking string-only option (label/type/color/plist) is silently converted to a number; a numeric label then reaches the text renderer (LatexText/fabric.Text) as a number instead of a string and is mishandled. The buggy code is a pure-JS loop in pl-drawing.js (PLDrawingApi.setupCanvas.parseElemOptions) — HOST-sliceable, no Docker/browser needed.",
+  "files": ["apps/prairielearn/elements/pl-drawing/pl-drawing.js"],
+  "grading": "judge",
+  "leak_terms": ["isNaN", "floating point", "string-only", "skip parsing"],
+  "scrubbed": "No standalone issue exists (the PR title is the bug). issue.md states the symptom (a numeric label is handled differently from a text label and mishandled) at the user-facing level, matching the PR's own framing. Removed any hint of the cause (the parser running Number() over all option keys) — the solver must locate the over-broad numeric parse itself.",
+  "ground_truth_summary": "The pl-drawing client option parser (parseElemOptions in pl-drawing.js) converted every option value via Number() when it looked numeric, including string-only options. A numeric label like \"5\" became the number 5 and broke the text renderer. Fix: skip parsing for the string-only keys (a guard `if (/^type$|^label|color|^plist$/.test(key)) continue;` before the Number() conversion). One line added."
+}

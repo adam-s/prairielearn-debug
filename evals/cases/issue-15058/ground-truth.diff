@@ -1,0 +1,12 @@
+diff --git a/apps/prairielearn/elements/pl-drawing/pl-drawing.js b/apps/prairielearn/elements/pl-drawing/pl-drawing.js
+index 47921c350c1..c769e1c6941 100644
+--- a/apps/prairielearn/elements/pl-drawing/pl-drawing.js
++++ b/apps/prairielearn/elements/pl-drawing/pl-drawing.js
+@@ -162,6 +162,7 @@ window.PLDrawingApi = {
+ 
+       // Parse any numerical options from string to floating point
+       for (const key in opts) {
++        if (/^type$|^label|color|^plist$/.test(key)) continue; // skip parsing for string-only options
+         const parsed = Number(opts[key]);
+         if (!Number.isNaN(parsed)) {
+           opts[key] = parsed;
