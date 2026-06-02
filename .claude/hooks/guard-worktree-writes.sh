@@ -14,7 +14,8 @@
 # Reads the tool-call JSON on stdin; emits a permission decision JSON on stdout.
 set -euo pipefail
 
-PL_MAIN="/Users/adamsohn/Projects/Temp/PrairieLearn"
+# A cloner sets PL_MAIN to their PrairieLearn checkout; default is the dev path.
+PL_MAIN="${PL_MAIN:-/Users/adamsohn/Projects/Temp/PrairieLearn}"
 
 input="$(cat)"
 # Extract the target path without requiring jq (fall back to grep/sed).
