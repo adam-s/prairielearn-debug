@@ -1,0 +1,84 @@
+# PrairieLearn Debug Harness
+
+Reproduce, trace, and fix one PrairieLearn issue/PR at a time. Clone PL into a git worktree, take full control of the code, drive it with Playwright, and stitch every layer into **one timestamped timeline** so you can see what ran where and when.
+
+PL is a multi-process, multi-language system (Node/Express → Python zygote → grader/workspace hosts → Postgres/Redis/S3). Bugs hide *between* layers. The harness exists to make those seams observable.
+
+## Pipeline: PRE-FLIGHT → GATHER → SCAN → CLASSIFY → BUILD
+
+One journey, start to finish, no skipping. The **debug-issue** skill drives it; the rules file is the contract.
+
+1. **PRE-FLIGHT** — read the issue, write `reproduction.md`, name the **ring-0 suspect file** (code closest to the bug). No execution yet.
+2. **GATHER** — `spawn-journey.sh` makes the worktree + journey; edit `setup.sh` to seed the broken state.
+3. **SCAN** — write `scenario.ts`, inject tracing closest to the issue, `run-journey.sh` to reproduce.
+4. **CLASSIFY** — root cause from the sorted trace + screenshots + DB diff. Widen the trace field only if the narrow ring missed.
+5. **BUILD** — fix in the worktree, re-run with `--variant after-fix`, compare before/after.
+
+**Gates:** don't SCAN until GATHER reproduces the setup; don't BUILD until SCAN reproduces the *bug* and CLASSIFY names the cause with evidence.
+
+## Load-Bearing Invariants
+
+- **One journey at a time.** No parallel debugging. Finish, tear down, then the next. Clarity > speed.
+- **Three spaces, one mutable.** Harness repo (here) and **PL main** (`$PL_MAIN`, default `/Users/adamsohn/Projects/Temp/PrairieLearn`) are read-only. *All* PL edits go in the worktree `/tmp/prairielearn-debug-worktrees/<id>/prairielearn/`. A hook hard-blocks writes to PL main — that's not a guideline, it's enforced.
+- **Total license inside the worktree.** The boundary above says *where* you may edit; this says *how freely*: **anything goes in the worktree to make setup work and reproduce/fix the bug.** Rewrite PL source, patch the Dockerfile, pin or add dependencies, edit migrations, change config, add a shim, stub a flaky external call, or temporarily disable a check that blocks boot. The worktree is disposable and the trace injection is reverted at the end — so don't be conservative. If the app won't start or the bug won't reproduce, changing PL's own code is the expected move, not a last resort. (Surgical *trace* injection still follows the concentric ring model; this license is about everything else — getting it running and fixing it.)
+- **Concentric tracing.** Start at ring 0 (the suspect code). Widen to ring 1 (its boundary) / ring 2 (whole layer) *only on a miss*. A 5000-line trace you can't read is a failure. See `packages/debug/README.md`.
+- **One timeline.** Every layer appends to `/tmp/prairielearn-debug/<id>/logs/trace.log` with an ISO-ms timestamp first and a correlation id. `sort` it for true cross-process order. Carry the `call_id` across the TS⇄Python boundary or you can't line up the two sides.
+- **Containers are ephemeral.** Fresh state each run (`docker compose down -v` between runs). Stale Postgres/S3 state causes false repros.
+- **Render-gate the browser.** Never screenshot a blank/500 and call it fine. Never wait on `networkidle` — PL's socket keeps it from firing.
+- **Reproduce before you fix; verify after.** A fix without a before/after is a guess.
+
+## Layout
+
+```text
+.claude/
+  CLAUDE.md            (this — orientation + invariants)
+  settings.json        (hooks: write-guard, cleanup-on-stop)
+  hooks/               (guard-worktree-writes, track-pid, cleanup-on-stop)
+  reference/
+    control-surfaces.md     (every trace seam + Playwright surface — READ FIRST)
+    anthropic-conventions.md (.claude artifact conventions)
+  rules/               (journey-workflow, worktree-boundaries)
+  skills/              (debug-issue, trace, journey-run, red-team)
+scripts/
+  spawn-journey.sh     (issue/PR → worktree + journey templates)
+  inject-trace.sh      (install trace spine; --wide for whole-layer; --revert)
+  run-journey.sh       (containers + seed + scenario + capture; --ring N, --variant, --watch)
+  cleanup.sh           (down + worktree remove + artifacts)
+packages/
+  debug/               (@pldebug/trace — TS + Python trace spine)
+  dev-tools/           (Playwright journey helpers + trace-reader)
+docker-compose.yml     (postgres, redis, s3, app built from the worktree)
+templates/             (journey scaffolding: setup.sh, scenario.ts)
+journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, scenario.ts)
+```
+
+## Skills
+
+- **debug-issue** — the full-journey orchestrator (`/debug-issue N`).
+- **trace** — concentric timestamped logging; the core debugging loop.
+- **journey-run** — Playwright: personas, render-gating, before/after screenshots.
+- **red-team** — adversarial bug-hunt of a diff/PR before you trust a fix.
+
+## Commands
+
+```bash
+./scripts/spawn-journey.sh --issue 12345          # or --pr 67890
+./scripts/inject-trace.sh  --worktree <wt>        # spine; add --wide for ring 2
+./scripts/run-journey.sh   --issue 12345          # --variant after-fix | --ring 1 | --watch
+./scripts/cleanup.sh       --issue 12345          # --keep-artifacts
+```
+
+## Don't
+
+- Don't edit PL main, or the harness repo while debugging an issue (worktree only).
+- Don't parallelize journeys, skip health checks, or keep containers up between runs.
+- Don't trace the whole app first — go ring 0 outward.
+- Don't trust a passing scenario as a repro until it has actually shown the reported failure.
+- Don't post to a GitHub issue/PR without the user's explicit go-ahead.
+
+## Reference first
+
+Before designing a journey's logging or scenario, read **[reference/control-surfaces.md](./reference/control-surfaces.md)** — it maps every injection seam (Winston, the `debug` module, the Postgres pool, the zygote stderr seam, the code-caller boundary, grader/workspace hosts) and every Playwright surface, and how to correlate them.
+
+---
+*Keep this file under 250 lines. It's the always-loaded index, not a manual — generalize, prioritize invariants over detail, and push specifics into `reference/`, `rules/`, or a skill. When a section grows past a few lines, move it out and link it.*

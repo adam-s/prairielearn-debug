@@ -1,0 +1,12 @@
+{
+  "id": "issue-N",
+  "kind": "issue",
+  "number": "N",
+  "title": "",
+  "branch": "issue-N",
+  "url": "",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-N/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-N",
+  "created_at": "",
+  "status": "gathering"
+}

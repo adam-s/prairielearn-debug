@@ -1,0 +1,13 @@
+{
+  "name": "@pldebug/dev-tools",
+  "version": "0.1.0",
+  "description": "Playwright journey helpers for the PrairieLearn debug harness: persona switching, render-gating, numbered screenshots, and trace-timeline readback.",
+  "type": "module",
+  "exports": {
+    "./journey": "./src/journey.ts",
+    "./trace-reader": "./src/trace-reader.ts"
+  },
+  "files": [
+    "src"
+  ]
+}

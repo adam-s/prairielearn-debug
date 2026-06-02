@@ -1,0 +1,13 @@
+{
+  "name": "@pldebug/trace",
+  "version": "0.1.0",
+  "description": "Cross-process timestamped trace spine for the PrairieLearn debug harness. One sortable log across Node, SQL, the code-caller boundary, and Python.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "trace.py"
+  ]
+}

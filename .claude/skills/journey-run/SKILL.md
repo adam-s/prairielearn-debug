@@ -1,0 +1,50 @@
+---
+name: journey-run
+description: Drive a PrairieLearn Playwright journey — persona switching (student/instructor/admin), render-gating (never screenshot a blank/500 and call it fine), numbered before/after screenshots, socket-safe waits, and cold-vs-warm diffing. Spins the journey's containers, runs scenario.ts, captures evidence. Runs inline. Use when the user says "run the journey", "run the scenario", "screenshot this flow", "drive it as instructor/student", "check for regressions across personas", or after editing a fix to re-verify.
+---
+
+# journey-run
+
+Execute a journey's Playwright scenario and capture evidence. Helpers live in [@pldebug/dev-tools/journey](../../packages/dev-tools/src/journey.ts); surfaces are mapped in [reference/control-surfaces.md](../../reference/control-surfaces.md) Part B.
+
+Invoke: `/journey-run 12345` · `/journey-run 12345 --variant after-fix` · `/journey-run 12345 --watch`
+
+## Before running
+- The journey must exist (`spawn-journey.sh`) with a real `scenario.ts`.
+- Decide the **persona** and **route** from the issue — most PL bugs are role-specific.
+
+## Writing scenario.ts (use the helpers, don't hand-roll)
+```ts
+import { test } from '@playwright/test';
+import { setPersona, gotoRendered, shot, resetSteps } from '@pldebug/dev-tools/journey';
+
+test('reproduce', async ({ page, context }) => {
+  resetSteps();
+  await setPersona(context, 'instructor');          // dev-mode auth headers
+  const r = await gotoRendered(page, '/pl/course_instance/1/instructor');
+  if (!r.rendered) throw new Error(`page broken: ${r.reason} (http ${r.status})`);
+  await shot(page, 'dashboard');                     // 01-dashboard.png
+  // …trigger the bug…
+  await shot(page, 'broken-state');                  // 02-broken-state.png
+});
+```
+- **Never use `networkidle`** — PL holds a socket.io connection open, so it never fires. `gotoRendered` waits on `domcontentloaded` + settle and checks for error pages.
+- **Render-gate every screenshot.** A blank page that "looks fine" is the #1 false repro.
+- **Numbered shots** tell the before/after story: `01-…`, `02-…`, then `…-after-fix` on the verify run.
+
+## Run
+`./scripts/run-journey.sh --issue N [--variant after-fix] [--ring 1] [--watch]`
+Spins fresh containers, health-checks Postgres/Redis/app, seeds via `setup.sh`, runs the scenario, captures screenshots + logs + `db-before/after.sql` + the merged trace.
+
+## Persona × route matrix (for "regressions across roles")
+Loop the key routes as student / instructor / admin; diff the screenshots. Access-control and render bugs surface as a cell that differs from the others. Pair with **trace** to see *why* a cell differs.
+
+## Cold vs warm
+- **Cold** (first run): discover what's broken — log it, exit without asserting hard.
+- **Warm** (after fix, `--variant after-fix`): assert the fixed behavior and diff against the cold screenshots.
+
+## Output
+Per-step screenshot list + render-gate status per route + the failing/now-passing assertion. Point at `/tmp/prairielearn-debug/<id>/`.
+
+## Cleanup
+Without `--watch`, `run-journey.sh` runs `docker compose down` itself. If you used `--watch`, tear down when done. The Stop hook reaps any tracked background procs.

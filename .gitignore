@@ -1,0 +1,13 @@
+# Per-journey working dirs (ephemeral, recreated by spawn-journey.sh)
+journeys/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# OS / editor
+.DS_Store
+*.swp
