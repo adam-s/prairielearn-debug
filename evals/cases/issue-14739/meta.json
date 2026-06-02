@@ -1,0 +1,15 @@
+{
+  "issue": 14739,
+  "pr": 14742,
+  "title": "Incorrect question number on manual grading instance question page",
+  "subsystem": "instructor/manual-grading (page render)",
+  "base_commit": "ec317c57165993857c0dba736eacd8efc34a8e25",
+  "buggy_tree_note": "base_commit is the PR base; the bug is present there. The instance-question manual-grading breadcrumb renders the question's position-within-alternative-group instead of the full instructor question number. It only manifests *visibly* when the question lives inside an alternative group, where those two numbers diverge — for a plain (non-grouped) question they coincide and the bug is invisible.",
+  "files": [
+    "apps/prairielearn/src/pages/instructorAssessmentManualGrading/instanceQuestion/instanceQuestion.html.tsx"
+  ],
+  "grading": "judge",
+  "leak_terms": ["instructor_question_number", "number_in_alternative_group", "instance_question_info", "admin_assessment_question_number", "alternative_group"],
+  "scrubbed": "issue.md keeps the symptom + the navigation path (manual grading -> assessment question -> instance question; the two headings disagree). Removed: the reporter's two screenshots (which reveal the exact rendered numbers), and any mention that the trigger is an alternative group or which field/object is wrong — those are the root cause the solver must discover empirically.",
+  "ground_truth_summary": "The instance-question manual-grading breadcrumb rendered `assessment_question.number_in_alternative_group` (position within the alternative group only, no group prefix), disagreeing with the assessment-question page. Fix: render `instance_question_info.instructor_question_number` (computed by `admin_assessment_question_number()`, which includes the alternative-group prefix) so both pages match. One-line change in instanceQuestion.html.tsx. The divergence is only observable for a question inside an alternative group."
+}

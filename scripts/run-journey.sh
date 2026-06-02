@@ -16,11 +16,12 @@
 set -euo pipefail
 
 HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISSUE_ID="" PR_ID="" VARIANT="" RING="" TEARDOWN=false
+ISSUE_ID="" PR_ID="" LOCAL="" VARIANT="" RING="" TEARDOWN=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --issue) ISSUE_ID="$2"; shift 2 ;;
     --pr) PR_ID="$2"; shift 2 ;;
+    --local) LOCAL=1; shift ;;
     --variant) VARIANT="-$2"; shift 2 ;;
     --ring) RING="$2"; shift 2 ;;
     --teardown) TEARDOWN=true; shift ;;
@@ -28,14 +29,22 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ -n "$ISSUE_ID" ]]; then JOURNEY_ID="issue-$ISSUE_ID"
+# A self-contained workspace ships its own PL tree beside the harness; drive that,
+# with no dependency on a /tmp worktree or PL main. Auto-detected when present.
+if [[ -z "$ISSUE_ID" && -z "$PR_ID" && ( -n "$LOCAL" || -e "$HARNESS_DIR/prairielearn/.git" ) ]]; then
+  JOURNEY_ID="local"
+elif [[ -n "$ISSUE_ID" ]]; then JOURNEY_ID="issue-$ISSUE_ID"
 elif [[ -n "$PR_ID" ]]; then JOURNEY_ID="pr-$PR_ID"
 elif [[ -f "$(pwd)/journey.json" ]]; then JOURNEY_ID="$(jq -r .id "$(pwd)/journey.json")"
-else echo "usage: $0 --issue <N> | --pr <N>  (or run from a journey dir)" >&2; exit 1
+else echo "usage: $0 --issue <N> | --pr <N> | --local  (or run from a journey dir)" >&2; exit 1
 fi
 
 JOURNEY_DIR="$HARNESS_DIR/journeys/$JOURNEY_ID"
-export WORKTREE_PATH="/tmp/prairielearn-debug-worktrees/$JOURNEY_ID/prairielearn"
+if [[ -e "$HARNESS_DIR/prairielearn/.git" ]]; then
+  export WORKTREE_PATH="$HARNESS_DIR/prairielearn"
+else
+  export WORKTREE_PATH="/tmp/prairielearn-debug-worktrees/$JOURNEY_ID/prairielearn"
+fi
 ARTIFACTS_DIR="/tmp/prairielearn-debug/$JOURNEY_ID"
 export ARTIFACTS_DIR
 export JOURNEY_ID
@@ -74,7 +83,16 @@ for _ in $(seq 1 90); do
 done
 curl -sf "$BASE_URL/pl" >/dev/null 2>&1 || { echo ""; echo "error: PL not reachable"; docker logs "$CONTAINER" | tail -40; exit 1; }
 
-# 4. fresh state from golden (first call snapshots; later calls reset in ~14s)
+# 4. ensure the baseline has a course, then take fresh state from golden.
+#    A fresh PL *dev* boot loads NO course; bake the bundled exampleCourse into the
+#    baseline BEFORE the first golden snapshot so every fast reset keeps it. (A
+#    journey needing different/extra content adds it in setup.sh.)
+DB_SUF="$(printf '%s' "$JOURNEY_ID" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9_]/_/g' | cut -c1-50)"
+if ! docker exec "$CONTAINER" psql -U postgres -tAc "select 1 from pg_database where datname='prairielearn_${DB_SUF}_golden'" 2>/dev/null | grep -q 1; then
+  echo "first boot: loading bundled example course into the baseline…"
+  "$HARNESS_DIR/scripts/load-course.sh" --journey "$JOURNEY_ID" || echo "  (course load failed — journeys needing content may not seed)"
+fi
+# fresh state from golden (first call snapshots WITH the course; later calls reset in ~14s)
 "$HARNESS_DIR/scripts/db-reset.sh" "$JOURNEY_ID"
 
 # 5. seed issue-specific data (optional) — runs inside the container

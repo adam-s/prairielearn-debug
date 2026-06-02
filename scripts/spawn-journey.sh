@@ -1,15 +1,23 @@
 #!/usr/bin/env bash
 #
-# spawn-journey.sh — create a debugging journey from a GitHub issue or PR.
+# spawn-journey.sh — create a debugging journey from a GitHub issue/PR, or from a
+# self-contained workspace (local mode).
 #
-# Creates: journeys/<id>/ (journey.json, reproduction.md, setup.sh, scenario.ts)
-#          and a git worktree of PrairieLearn on the issue/PR branch, isolated
-#          under /tmp so the harness repo and PL main checkout stay clean.
+# Two modes:
+#   --issue N / --pr N : fetch metadata from GitHub and spawn a PL worktree off PL main.
+#   --local            : drive the PL tree already present in this workspace
+#                        ($HARNESS_DIR/prairielearn), described by a local issue.md —
+#                        NO GitHub, NO PL main. Auto-detected when an in-workspace PL
+#                        tree + issue.md exist and no number is given (the eval/clone
+#                        case, where the buggy source ships inside the workspace).
+#
+# Creates: journeys/<id>/ (journey.json, reproduction.md, setup.sh, scenario.ts).
+# In GitHub mode it also adds a git worktree of PrairieLearn isolated under /tmp.
 #
 # Usage:
 #   ./scripts/spawn-journey.sh --issue 12345
 #   ./scripts/spawn-journey.sh --pr 67890
-#   ./scripts/spawn-journey.sh --issue 12345 --branch some-branch
+#   ./scripts/spawn-journey.sh --local            # self-contained workspace
 #
 set -euo pipefail
 
@@ -17,49 +25,63 @@ HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PL_MAIN="${PL_MAIN:-/Users/adamsohn/Projects/Temp/PrairieLearn}"
 WORKTREE_ROOT="/tmp/prairielearn-debug-worktrees"
 
-ISSUE_ID="" PR_ID="" BRANCH=""
+ISSUE_ID="" PR_ID="" BRANCH="" LOCAL=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --issue) ISSUE_ID="$2"; shift 2 ;;
     --pr) PR_ID="$2"; shift 2 ;;
     --branch) BRANCH="$2"; shift 2 ;;
+    --local) LOCAL=1; shift ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
 
-[[ -n "$ISSUE_ID" || -n "$PR_ID" ]] || { echo "usage: $0 --issue <N> | --pr <N>" >&2; exit 1; }
-[[ -d "$PL_MAIN/.git" ]] || { echo "error: PL main checkout not found at $PL_MAIN (set PL_MAIN)" >&2; exit 1; }
-
-if [[ -n "$ISSUE_ID" ]]; then
-  JOURNEY_ID="issue-$ISSUE_ID"; KIND="issue"; NUMBER="$ISSUE_ID"
-else
-  JOURNEY_ID="pr-$PR_ID"; KIND="pr"; NUMBER="$PR_ID"
+# Auto-detect self-contained (local) mode: an in-workspace PL tree + issue.md and no
+# GitHub number — the source under test already lives beside the harness.
+if [[ -z "$ISSUE_ID" && -z "$PR_ID" && -z "$LOCAL" \
+      && -e "$HARNESS_DIR/prairielearn/.git" && -f "$HARNESS_DIR/issue.md" ]]; then
+  LOCAL=1
 fi
+[[ -n "$ISSUE_ID" || -n "$PR_ID" || -n "$LOCAL" ]] \
+  || { echo "usage: $0 --issue <N> | --pr <N> | --local" >&2; exit 1; }
+
+# --- 1. resolve identity + metadata (mode-specific) -----------------------
+if [[ -n "$LOCAL" ]]; then
+  JOURNEY_ID="local"; KIND="local"; NUMBER=""
+  WORKTREE_PATH="$HARNESS_DIR/prairielearn"
+  [[ -e "$WORKTREE_PATH/.git" ]] || { echo "error: --local needs a PL tree at $WORKTREE_PATH" >&2; exit 1; }
+  ISSUE_MD="$HARNESS_DIR/issue.md"
+  [[ -f "$ISSUE_MD" ]] || { echo "error: --local needs issue.md at $ISSUE_MD" >&2; exit 1; }
+  TITLE="$(sed -n 's/^#[[:space:]]*//p' "$ISSUE_MD" | head -1)"; TITLE="${TITLE:-local issue}"
+  BODY="$(cat "$ISSUE_MD")"
+  URL="(local issue.md)"
+  BRANCH="(in-workspace PL tree @ $(git -C "$WORKTREE_PATH" rev-parse --short HEAD 2>/dev/null || echo '?'))"
+else
+  [[ -d "$PL_MAIN/.git" ]] || { echo "error: PL main checkout not found at $PL_MAIN (set PL_MAIN)" >&2; exit 1; }
+  if [[ -n "$ISSUE_ID" ]]; then
+    JOURNEY_ID="issue-$ISSUE_ID"; KIND="issue"; NUMBER="$ISSUE_ID"
+  else
+    JOURNEY_ID="pr-$PR_ID"; KIND="pr"; NUMBER="$PR_ID"
+  fi
+  WORKTREE_PATH="$WORKTREE_ROOT/$JOURNEY_ID/prairielearn"
+  echo "Fetching GitHub metadata..."
+  if [[ "$KIND" == "issue" ]]; then
+    meta="$(gh issue view "$ISSUE_ID" --repo PrairieLearn/PrairieLearn --json title,body,url,state)"
+    TITLE="$(jq -r '.title' <<<"$meta")"; BODY="$(jq -r '.body' <<<"$meta")"; URL="$(jq -r '.url' <<<"$meta")"
+    BRANCH="${BRANCH:-issue-$ISSUE_ID}"
+    BASE_REF="$(git -C "$PL_MAIN" symbolic-ref --short HEAD 2>/dev/null || echo master)"
+  else
+    meta="$(gh pr view "$PR_ID" --repo PrairieLearn/PrairieLearn --json title,body,url,headRefName,headRepositoryOwner)"
+    TITLE="$(jq -r '.title' <<<"$meta")"; BODY="$(jq -r '.body' <<<"$meta")"; URL="$(jq -r '.url' <<<"$meta")"
+    BRANCH="${BRANCH:-$(jq -r '.headRefName' <<<"$meta")}"; BASE_REF=""
+  fi
+fi
+
 JOURNEY_DIR="$HARNESS_DIR/journeys/$JOURNEY_ID"
-WORKTREE_PATH="$WORKTREE_ROOT/$JOURNEY_ID/prairielearn"
-
 echo "=== Spawning $JOURNEY_ID ==="
-mkdir -p "$JOURNEY_DIR"
-
-# --- 1. GitHub metadata ----------------------------------------------------
-echo "Fetching GitHub metadata..."
-if [[ "$KIND" == "issue" ]]; then
-  meta="$(gh issue view "$ISSUE_ID" --repo PrairieLearn/PrairieLearn --json title,body,url,state)"
-  TITLE="$(jq -r '.title' <<<"$meta")"
-  BODY="$(jq -r '.body' <<<"$meta")"
-  URL="$(jq -r '.url' <<<"$meta")"
-  BRANCH="${BRANCH:-issue-$ISSUE_ID}"   # issues have no branch; create a fresh one off main
-  BASE_REF="$(git -C "$PL_MAIN" symbolic-ref --short HEAD 2>/dev/null || echo master)"
-else
-  meta="$(gh pr view "$PR_ID" --repo PrairieLearn/PrairieLearn --json title,body,url,headRefName,headRepositoryOwner)"
-  TITLE="$(jq -r '.title' <<<"$meta")"
-  BODY="$(jq -r '.body' <<<"$meta")"
-  URL="$(jq -r '.url' <<<"$meta")"
-  BRANCH="${BRANCH:-$(jq -r '.headRefName' <<<"$meta")}"
-  BASE_REF=""
-fi
 echo "  title : $TITLE"
-echo "  branch: $BRANCH"
+echo "  source: $URL"
+mkdir -p "$JOURNEY_DIR"
 
 # --- 2. journey.json -------------------------------------------------------
 cat > "$JOURNEY_DIR/journey.json" <<EOF
@@ -116,31 +138,34 @@ EOF
 chmod +x "$JOURNEY_DIR/setup.sh"
 
 cp "$TEMPLATES/scenario.ts" "$JOURNEY_DIR/scenario.ts" 2>/dev/null || cat > "$JOURNEY_DIR/scenario.ts" <<'EOF'
-import { test, expect } from '@playwright/test';
+import { test } from '@playwright/test';
 // Helpers: @pldebug/dev-tools/journey (setPersona, gotoRendered, shot)
 test('reproduce', async ({ page }) => {
-  await page.goto('http://localhost:3001/pl');
+  await page.goto('http://127.0.0.1:3010/pl');
   // TODO navigate to the affected page, trigger the bug, screenshot, assert
 });
 EOF
 
-# --- 4. git worktree off the PL main repo ---------------------------------
-echo "Creating worktree at $WORKTREE_PATH ..."
-mkdir -p "$WORKTREE_ROOT/$JOURNEY_ID"
-if [[ ! -d "$WORKTREE_PATH/.git" && ! -f "$WORKTREE_PATH/.git" ]]; then
-  if [[ "$KIND" == "pr" ]]; then
-    # Fetch the PR head into a local branch, then add a worktree on it.
-    git -C "$PL_MAIN" fetch origin "pull/$PR_ID/head:$BRANCH" 2>/dev/null \
-      || git -C "$PL_MAIN" fetch origin "$BRANCH:$BRANCH" 2>/dev/null || true
-    git -C "$PL_MAIN" worktree add "$WORKTREE_PATH" "$BRANCH"
-  else
-    # New branch off the current main HEAD for issue work.
-    git -C "$PL_MAIN" worktree add -b "$BRANCH" "$WORKTREE_PATH" "$BASE_REF"
-  fi
+# --- 4. PL tree: in-workspace (local) or a fresh worktree off PL main -------
+if [[ -n "$LOCAL" ]]; then
+  echo "Using in-workspace PL tree at $WORKTREE_PATH (no worktree spawned)."
 else
-  echo "  worktree already exists, reusing"
+  echo "Creating worktree at $WORKTREE_PATH ..."
+  mkdir -p "$WORKTREE_ROOT/$JOURNEY_ID"
+  if [[ ! -d "$WORKTREE_PATH/.git" && ! -f "$WORKTREE_PATH/.git" ]]; then
+    if [[ "$KIND" == "pr" ]]; then
+      git -C "$PL_MAIN" fetch origin "pull/$PR_ID/head:$BRANCH" 2>/dev/null \
+        || git -C "$PL_MAIN" fetch origin "$BRANCH:$BRANCH" 2>/dev/null || true
+      git -C "$PL_MAIN" worktree add "$WORKTREE_PATH" "$BRANCH"
+    else
+      git -C "$PL_MAIN" worktree add -b "$BRANCH" "$WORKTREE_PATH" "$BASE_REF"
+    fi
+  else
+    echo "  worktree already exists, reusing"
+  fi
 fi
 
+RUN_ARGS="$([ -n "$LOCAL" ] && echo '--local' || echo "--$KIND $NUMBER")"
 cat <<EOF
 
 ✓ Journey ready: $JOURNEY_DIR
@@ -151,5 +176,5 @@ Next:
   1. Fill in reproduction.md (note the ring-0 suspect file)
   2. Edit setup.sh + scenario.ts
   3. (optional) ./scripts/inject-trace.sh --worktree "$WORKTREE_PATH"   # spine
-  4. ./scripts/run-journey.sh --issue $NUMBER
+  4. ./scripts/run-journey.sh $RUN_ARGS
 EOF

@@ -70,7 +70,7 @@ journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, sc
 
 ```bash
 ./scripts/build-image.sh                          # once (+ npm install + npx playwright install chromium)
-./scripts/spawn-journey.sh --issue 12345          # or --pr 67890
+./scripts/spawn-journey.sh --issue 12345          # or --pr 67890 | --local (self-contained workspace: in-tree PL + issue.md)
 ./scripts/inject-trace.sh  --worktree <wt>        # spine; add --wide for ring 2
 ./scripts/run-journey.sh   --issue 12345          # warm; --variant after-fix | --ring 1 | --teardown
 ./scripts/cleanup.sh       --issue 12345          # --keep-artifacts

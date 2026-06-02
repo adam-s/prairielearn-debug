@@ -47,7 +47,10 @@ rm -rf "$WS"
 mkdir -p "$WS"
 
 # --- 1. PL source at the buggy commit (worktree off PL main) ---------------
+# Idempotent: drop any stale registration at this path so re-running an iter is clean.
 PL_SRC="$WS/prairielearn"
+git -C "$PL_MAIN" worktree remove --force "$PL_SRC" 2>/dev/null || true
+git -C "$PL_MAIN" worktree prune
 git -C "$PL_MAIN" worktree add --detach "$PL_SRC" "$BASE_COMMIT" >/dev/null
 echo "  PL source: $PL_SRC @ $(git -C "$PL_SRC" rev-parse --short HEAD)"
 
@@ -75,6 +78,17 @@ cp -R "$HARNESS_DIR/scripts" "$WS/scripts"
 cp -R "$HARNESS_DIR/packages" "$WS/packages"
 cp -R "$HARNESS_DIR/templates" "$WS/templates" 2>/dev/null || true
 cp "$HARNESS_DIR/docker-compose.yml" "$WS/docker-compose.yml"
+
+# host-side Playwright runtime so browser journeys are RUNNABLE in this workspace.
+# The test runner (config + node_modules: @playwright/test, @pldebug/dev-tools, sharp)
+# is generic harness infra — it drives a browser against the container URL and leaks
+# nothing about the fix. Symlink node_modules (no per-iter npm install / browser fetch).
+for f in playwright.config.ts package.json tsconfig.json; do
+  cp "$HARNESS_DIR/$f" "$WS/$f" 2>/dev/null || true
+done
+if [[ -d "$HARNESS_DIR/node_modules" && ! -e "$WS/node_modules" ]]; then
+  ln -s "$HARNESS_DIR/node_modules" "$WS/node_modules"
+fi
 
 # --- 3. the scrubbed issue ------------------------------------------------
 cp "$CASE_DIR/issue.md" "$WS/issue.md"

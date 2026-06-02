@@ -34,6 +34,9 @@ test('reproduce', async ({ page, context }) => {
 
 ## Run
 `./scripts/run-journey.sh --issue N [--variant after-fix] [--ring 1] [--teardown]`
+(In a self-contained workspace — in-tree PL + `issue.md`, no GitHub number — run it with **no args**: local mode, same behavior.)
+
+**Baseline content:** a fresh PL dev boot has **no course**. `run-journey.sh` loads PL's bundled **exampleCourse** into the baseline (and bakes it into the golden snapshot, so resets keep it) — so `/pl/course_instance/1` is its `SectionA` instance. Need a different/extra course, or runtime state like a student submission to grade? Seed it in `setup.sh` (re-run each reset) — or call `./scripts/load-course.sh --path <container-dir>` for another course.
 Ensures the warm stack is up, resets state from the golden template (~14s), seeds via `setup.sh` (in-container), runs the scenario with **host-side Playwright** against `127.0.0.1:HOST_PORT`, and captures token-optimized screenshots + logs + the merged trace.
 
 ## Persona × route matrix (for "regressions across roles")

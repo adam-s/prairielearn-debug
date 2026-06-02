@@ -12,7 +12,7 @@ Invoke: `/debug-issue 12345` · `/debug-issue --pr 67890`
 ## The five phases (gate between each — no skipping)
 
 ### 1. PRE-FLIGHT — understand before running anything
-- `./scripts/spawn-journey.sh --issue N` (or `--pr N`) — creates the journey + worktree + templates.
+- `./scripts/spawn-journey.sh --issue N` (or `--pr N`) — creates the journey + worktree + templates. In a **self-contained workspace** — a PL tree checked out beside the harness plus a local `issue.md`, with no GitHub number (a clone, or an isolated eval) — run it with **no arguments**: it auto-detects *local mode* and drives the in-workspace PL tree from `issue.md`, with no PL-main or GitHub dependency. `run-journey.sh` (no args) then targets that same tree. Reach for the network/PL-main path only when the workspace doesn't carry its own source.
 - Read the issue and `journeys/<id>/reproduction.md`. Fill it in: problem, reproduce steps, expected vs actual, **root-cause hypothesis**, and the **ring-0 suspect file(s)** — the code closest to the bug. That file is where tracing starts.
 - Map the symptom to a PL pattern with [reference/architecture-patterns.md](../../reference/architecture-patterns.md) (request / question / grading / sync lifecycles — *what* the code does and its seams), then to an injection layer with [reference/control-surfaces.md](../../reference/control-surfaces.md) (*where* to trace).
 - **GATE:** don't run anything until reproduction.md names a hypothesis and a suspect file.

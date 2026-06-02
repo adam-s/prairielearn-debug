@@ -12,7 +12,7 @@ PL's own `docker-compose.yml` + `scripts/init.sh` are the supported path and alr
 
 ## The model: build once → warm → reset
 
-1. **Build once.** `pl-debug:base` from a PL checkout (deps+build baked) via `build-image.sh`. Rebuild **only** when the Dockerfile or deps change. (Or `docker pull prairielearn/prairielearn` to skip building.)
+1. **Build once, at the commit under test.** `pl-debug:base` bakes `node_modules`+build from a PL checkout via `build-image.sh [tag] [context]`. The journey mounts the worktree's *source* over it, so **the image's baked deps must match the worktree commit's deps.** For current-issue debugging the worktree is off main ≈ the image, so one build serves every run. Rebuild when the Dockerfile or deps change — **including when the worktree is a commit whose deps diverge from the image** (a historical base): mounting that source over stale `node_modules` boots a PL that **crashes on a missing module** (`ERR_MODULE_NOT_FOUND` / `Cannot find package …`). That crash right after a mount *is* the signal. Fix is general and commit-agnostic: `build-image.sh pl-debug:base <worktree>` rebuilds deps from that worktree's own manifests. (Or `docker pull prairielearn/prairielearn` to skip building.)
 2. **Boot once, keep warm.** Bring the stack up and leave it up across iterations — don't `down`/`up` per run (a cold boot is minutes).
 3. **Reset state fast — golden template DB.** After the first migrate+seed, snapshot a golden DB; reset per run by recreating the app DB from it (seconds, not minutes).
 
