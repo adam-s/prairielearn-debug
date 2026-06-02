@@ -39,7 +39,7 @@ Invoke: `/debug-issue 12345` · `/debug-issue --pr 67890`
 - **Red-team your own diff** against sibling inputs in the same class before trusting it.
 
 ## Output
-A short report: hypothesis → repro → root cause (with evidence) → fix → before/after. Offer to post to the issue/PR (don't post without the user's go-ahead).
+A short report: hypothesis → repro → root cause (with evidence) → fix → before/after. **Always produce a human-readable fix summary alongside the fix** — write `fix-summary.md` into the artifacts dir: plain-language *problem*, *root cause*, *what changed and why*, and the *evidence* (trace line / screenshot / test), so a maintainer understands it at a glance. This is the basis for an eventual PR/issue writeup — but **do not create, finish, or post a PR or issue** (no `gh pr/issue create`, no comments) without the user's explicit go-ahead.
 
 ## Cleanup
 `./scripts/cleanup.sh --issue N` (add `--keep-artifacts` to retain evidence). Then `git -C <PL_MAIN> worktree list` to confirm it's gone. Remove trace injection from the worktree with `inject-trace.sh --revert` if you'll keep the branch.

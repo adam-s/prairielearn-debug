@@ -82,7 +82,7 @@ journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, sc
 - Don't parallelize journeys or skip health checks. *Do* keep the stack warm and reset state from the golden template between runs — don't cold `down`/`up` each time.
 - Don't trace the whole app first — go ring 0 outward.
 - Don't trust a passing scenario as a repro until it has actually shown the reported failure.
-- Don't post to a GitHub issue/PR without the user's explicit go-ahead.
+- Don't create, finish, or post a GitHub PR/issue without the user's explicit go-ahead. Produce the human-readable fix summary; stop there.
 
 ## Reference first
 
