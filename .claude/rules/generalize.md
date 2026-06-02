@@ -20,11 +20,13 @@ Tag every diagnosed fix `GENERALIZED=yes` or `GENERALIZED=no`. **Only `yes` is a
 
 ## BAD → GOOD (rewrite the specific into the principle)
 
-- BAD: "In `traverse.py`, `html_unescape` double-unescapes — remove it."
+(The BAD lines below are deliberately anchored to a specific spot — that is what makes them overfit. The referents are hypothetical; never anchor a rule to a real case.)
+
+- BAD: "In the text-render helper, the second decode call double-processes — remove that call."
   GOOD: "When output is mangled by a transform applied twice, find the single transform site and prove the duplication with a minimal repro before editing."
-- BAD: "For the scroll-wheel grading bug, add `preventDefault` on wheel events."
+- BAD: "For that widget's scroll bug, add `preventDefault` on wheel events."
   GOOD: "When an input changes value without a deliberate user edit, suspect an ambient browser event (wheel/scroll/autofill) bound to that control."
-- BAD: "Check `assessment.ts` line 200 for the race."
+- BAD: "Check the order-processing module around line 200 for the race."
   GOOD: "For 'sometimes wrong' state bugs, trace the read→write ordering of the suspect record across concurrent requests."
 
 ## Why this is a hard gate

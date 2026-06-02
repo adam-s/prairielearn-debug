@@ -43,7 +43,7 @@ Target log: `/tmp/prairielearn-debug/issue-N/logs/trace-YYYY-MM-DD.log`
 Hot paths already use `import debugfn from 'debug'` (e.g. `code-caller-native.ts`, `assessment.ts`). Enable with env `DEBUG=prairielearn:*` on the app container. Zero code change, surfaces the internal state-machine transitions of the code-caller.
 
 ### A3. SQL — the Postgres pool seam
-`packages/postgres/src/pool.ts` → `PostgresPool.queryAsync()` (line ~493) is the choke point every query passes through (`queryRow`, `queryRows`, `execute`, etc. all call it). Wrap it to log `{ sql_id, duration_ms, rowCount }` with a timestamp. This is also where to port waypoint's **QueryTracker** (N+1 detection, slow-query flagging) — same "patch the one prepare/query function" idea.
+`packages/postgres/src/pool.ts` → `PostgresPool.queryAsync()` is the choke point every query passes through (`queryRow`, `queryRows`, `execute`, etc. all call it). Wrap it to log `{ sql_id, duration_ms, rowCount }` with a timestamp. This is also where to port waypoint's **QueryTracker** (N+1 detection, slow-query flagging) — same "patch the one prepare/query function" idea.
 
 ### A4. Python — the zygote seam (the hardest to see)
 `apps/prairielearn/python/zygote.py` `worker_loop()` reads a JSON command per line from **stdin** and writes results to **file descriptor 3** (`open(3, "w")`); **stderr is captured by Node** and returned as the call's `output`. Python exceptions frequently get swallowed into that `output` blob and never surface.
