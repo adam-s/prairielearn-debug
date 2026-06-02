@@ -22,6 +22,16 @@ C="pl-${JOURNEY_ID}"
 case "$PROBE" in
   *.py)
     docker ps --format '{{.Names}}' | grep -qx "$C" || { echo "error: container $C not running" >&2; exit 1; }
+    # Correctness guard: the container must mount THIS journey's worktree, or the
+    # probe would silently exercise stale/other code (a "verified against the wrong
+    # fix" trap). Assert the expected worktree source is among the container's mounts.
+    EXPECTED_WT="/tmp/prairielearn-debug-worktrees/${JOURNEY_ID}/prairielearn"
+    if ! docker inspect "$C" --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}' | grep -qF "$EXPECTED_WT"; then
+      echo "error: $C does not mount this journey's worktree ($EXPECTED_WT)." >&2
+      echo "       It would run whatever IS mounted (possibly stale/fixed code). Boot the" >&2
+      echo "       journey's container via run-journey.sh first, or pass the right journey-id." >&2
+      exit 1
+    fi
     # Run in PL's python env: lxml + prairielearn importable, mounted pldebug_trace
     # on the path, cwd where the zygote normally runs.
     docker exec -i -e PL_TRACE="${PL_TRACE:-1}" "$C" \

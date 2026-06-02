@@ -58,5 +58,5 @@ Then `redis-cli FLUSHALL` and `touch …/src/server.ts` to restart PL. All drive
 
 ## Still open (resolve next, by booting — don't pre-guess)
 
-- **Named-DB wiring for golden-template reset:** the exact way to set `postgresqlDatabase` to a non-`postgres` name in the dev container (env var vs mounted `config.json`), then snapshot `pl_golden` and time a `DROP/CREATE … TEMPLATE` reset.
+- **No `pytest` in `pl-debug:base`** — running the project's Python tests in-container needs a manual runner. Install `pytest` in the image (batched rebuild) or add a test-run helper.
 - Whether to externalize Postgres or run template reset inside the warm container.
