@@ -15,3 +15,6 @@ node_modules/
 # Playwright run outputs
 test-result*.json
 test-results/
+
+# Scratch / working notes (not committed)
+temp/
