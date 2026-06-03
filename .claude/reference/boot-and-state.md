@@ -42,6 +42,7 @@ Then `redis-cli FLUSHALL` and `touch …/src/server.ts` to restart PL. All drive
 - **Persona = effective-user cookies.** PL reads `req.cookies.pl2_requested_uid` / `pl2_requested_course_role` / `pl2_requested_course_instance_role` (legacy `pl_*`). Log in via `/pl/dev_login` (dev admin), then set those cookies to view as student/instructor — *not* headers. (Full Playwright flow still to verify live.)
 - **Run model: baked image + worktree source-subdir mounts (confirmed).** Mounting the worktree's `apps/prairielearn/{src,python,elements}` over `pl-debug:base` runs **our** code (a worktree-only marker fired) with nodemon hot-reload, and **does not shadow `node_modules`** (we mount source subdirs, not the whole `/PrairieLearn`). This is the run model: build the image once, mount the worktree's source over it, keep warm.
 - **Inject-and-observe works end-to-end (confirmed).** A timestamped `console.error` added to a route handler hot-reloaded and fired in the running app's logs on the next request — precise-timestamp debug logging on real PL, the whole point. (It also revealed the home handler runs twice per request — observability paying off immediately.)
+- **Python tests/slices run in-container via `uv run` (confirmed).** `pl-debug:base` ships `uv`; from `/PrairieLearn`, `uv run pytest <path>` (e.g. an element's `*_test.py`) and `uv run python` resolve the project venv — which provides `pytest` **and** the importable `prairielearn` package, so the project's Python suite runs in-image with no extra install. The first `uv run` syncs the venv (one-time), so do it in the **warm** container, not a throwaway `--rm`. (Bare `python3` won't see `prairielearn` — go through `uv run`, or use `slice-run.sh`, which sets `PYTHONPATH` for probe scripts.)
 
 ## Optimization menu
 
@@ -58,5 +59,4 @@ Then `redis-cli FLUSHALL` and `touch …/src/server.ts` to restart PL. All drive
 
 ## Still open (resolve next, by booting — don't pre-guess)
 
-- **No `pytest` in `pl-debug:base`** — running the project's Python tests in-container needs a manual runner. Install `pytest` in the image (batched rebuild) or add a test-run helper.
 - Whether to externalize Postgres or run template reset inside the warm container.

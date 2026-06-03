@@ -13,8 +13,10 @@
 # meta.json must carry an `oracle` block:
 #   "oracle": {
 #     "test_files": ["apps/prairielearn/src/.../foo.test.ts"],   # repo-relative; held out
-#     "cmd": "yarn vitest run src/.../foo.test.ts"               # run from apps/prairielearn
-#   }
+#     "cmd": "yarn vitest run src/.../foo.test.ts",              # the test command
+#     "workdir": "apps/prairielearn"                             # repo-relative cwd for cmd
+#   }                                                            # (optional; default apps/prairielearn.
+#                                                                #  uv/pytest suites use "." = repo root)
 #
 # Usage: grade-oracle.sh <case-id> <worktree-with-candidate-fix> <container>
 #
@@ -35,6 +37,9 @@ python3 -c "import json;d=json.load(open('$CASE/meta.json'));assert 'oracle' in 
 TESTS=()
 while IFS= read -r _t; do [[ -n "$_t" ]] && TESTS+=("$_t"); done < <(read_meta "'\n'.join(d['oracle']['test_files'])")
 CMD="$(read_meta "d['oracle']['cmd']")"
+# Working dir for the test command varies by runner: a vitest suite runs from the
+# app dir; a uv/pytest suite runs from the repo root. Default to the app dir.
+WORKDIR="$(read_meta "d['oracle'].get('workdir','apps/prairielearn')")"
 INCLUDE=(); for t in "${TESTS[@]}"; do INCLUDE+=(--include="$t"); done
 
 echo "=== oracle [$CASE_ID]: drop in the held-out PR test(s) ==="
@@ -42,7 +47,7 @@ git -C "$WT" apply "${INCLUDE[@]}" "$GT" && echo "  applied: ${TESTS[*]}" || {
   echo "  ✗ could not apply the PR test against the candidate fix (file/line drift)"; exit 2; }
 
 echo "=== oracle: run the PR's regression test against the candidate fix ==="
-if docker exec "$CONTAINER" sh -lc "cd /PrairieLearn/apps/prairielearn && $CMD" >/tmp/pldebug-oracle-run.log 2>&1; then
+if docker exec "$CONTAINER" sh -lc "cd /PrairieLearn/$WORKDIR && $CMD" >/tmp/pldebug-oracle-run.log 2>&1; then
   RESULT=PASS
 else
   RESULT=FAIL

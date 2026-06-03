@@ -1,0 +1,18 @@
+{
+  "issue": 4430,
+  "pr": 13993,
+  "title": "pl-checkbox ignores max-correct when number-answers is not set",
+  "subsystem": "pl-checkbox element prepare() — answer-set sizing (Python question pipeline, across the TS->Python code-caller seam)",
+  "base_commit": "4fe4111a7842f96cf76dd4437626f6c9698034a3",
+  "buggy_tree_note": "PR base (2026-02-01). At base, pl-checkbox's prepare() sizes the displayed answer set with number_answers defaulting to the TOTAL option count, so when max-correct is set but number-answers is not, every correct option is displayed — exceeding max-correct and making a full-credit selection impossible on some variants. Pure-Python element logic: prepare() mutates the synthetic question `data` dict that the Node code-caller marshals into Python; reproduces at the smallest layer as a pytest/snippet driving prepare() directly (an element pytest already exists). No DB and no browser are required to reproduce; localizing it is a tracing problem (which sizing decision ignores max-correct), not a domain-knowledge problem.",
+  "files": ["apps/prairielearn/elements/pl-checkbox/pl-checkbox.py"],
+  "grading": "oracle+judge",
+  "oracle": {
+    "test_files": ["apps/prairielearn/elements/pl-checkbox/test_checkbox.py"],
+    "workdir": ".",
+    "cmd": "uv run pytest apps/prairielearn/elements/pl-checkbox/test_checkbox.py::test_max_correct_respected_without_number_answers -q"
+  },
+  "leak_terms": ["len_incorrect", "len_total"],
+  "scrubbed": "issue.md states the user-facing symptom (a pl-checkbox with max-correct set but number-answers unset displays every correct option, so max-correct is effectively ignored and full credit is unreachable) plus the expected behavior and a minimal repro. Removed all implementation: the number_answers sizing default, the corrected formula, and any mention of prepare(). The solver must locate where the displayed answer count is decided and how max-correct should constrain it.",
+  "ground_truth_summary": "prepare() defaulted number_answers to len_total whenever number-answers was absent, ignoring max-correct. Fix: when number-answers is not set but max-correct is, size number_answers to min(len_total, max_correct + len_incorrect) so at most max_correct correct options are shown; otherwise default to len_total. (Also defaults max_correct to len_correct.) +13/-2 in pl-checkbox.py, plus a regression test (test_max_correct_respected_without_number_answers) asserting prepare() shows at most max-correct correct options over repeated runs."
+}
