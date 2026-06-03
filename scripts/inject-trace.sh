@@ -21,12 +21,14 @@ set -euo pipefail
 HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKTREE=""
 WIDE=0
+SEAM=0
 REVERT=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --worktree) WORKTREE="$2"; shift 2 ;;
     --wide) WIDE=1; shift ;;
+    --seam) SEAM=1; shift ;;
     --revert) REVERT=1; shift ;;
     *) echo "unknown arg: $1" >&2; exit 1 ;;
   esac
@@ -59,6 +61,7 @@ if [[ "$REVERT" == "1" ]]; then
   echo "Reverting trace injection in $WORKTREE"
   rm -f "$TS_DST" "$PY_DST" && echo "  removed copied trace primitives"
   strip_block "$SERVER_TS"
+  python3 "$HARNESS_DIR/scripts/seam-patch.py" revert "$WORKTREE"
   echo "Done. Verify with: git -C \"$WORKTREE\" diff --stat"
   exit 0
 fi
@@ -121,6 +124,15 @@ EOF
     echo "  wide-field block already present (skipping)"
   fi
   echo "  Also enable the debug module for internal state: export DEBUG=prairielearn:*"
+fi
+
+# --- 3. seam wiring (opt-in): correlate the TS<->Python code-caller boundary -----
+# Stamps one corr id (the request id) into every Python call so the merged trace
+# lines up across processes. The seam the harness exists for. Reversible (--revert).
+if [[ "$SEAM" == "1" ]]; then
+  echo ""
+  echo "Wiring the TS<->Python code-caller SEAM (one corr id flows Node -> Python)..."
+  python3 "$HARNESS_DIR/scripts/seam-patch.py" apply "$WORKTREE"
 fi
 
 echo ""

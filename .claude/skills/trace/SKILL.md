@@ -12,7 +12,7 @@ Get one **sortable, correlated timeline** across Node, SQL, the TS⇄Python code
 **Don't instrument the whole app.** Place logs in rings and expand only on miss:
 
 1. **Hypothesize.** Name the one function/element/route closest to the bug (the ring-0 suspect).
-2. **Install the spine.** `./scripts/inject-trace.sh --worktree <wt>` — copies `pldebug-trace.ts` and `pldebug_trace.py` in. No app behavior changes yet.
+2. **Install the spine.** `./scripts/inject-trace.sh --worktree <wt>` — copies `pldebug-trace.ts` and `pldebug_trace.py` in. No app behavior changes yet. (Add `--seam` to auto-wire the TS⇄Python boundary correlation — see below.)
 3. **Ring 0 — closest to the issue.** Add a few `trace()` calls *inside the suspect code*:
    - TS: `import { trace } from './pldebug-trace'; trace('freeform:grade', 'enter', () => ({ qid }), 0);`
    - Python: `from pldebug_trace import trace, span; trace('zygote:call', 'recv', {'file': file}, ring=0, corr=call_id)`
@@ -29,7 +29,7 @@ Get one **sortable, correlated timeline** across Node, SQL, the TS⇄Python code
 7. **Fix**, then re-run and confirm the timeline shows the corrected path.
 
 ## Correlation across the TS⇄Python boundary
-The hardest PL bugs hide where Node hands a call to the Python zygote (errors get swallowed into the call's `output`). Carry one id: stamp `call_id` on the Node side (`withCorrelation`), pass it into the stdin payload, print it from `pldebug_trace.trace(..., corr=call_id)`. Then `--corr <call_id>` lines up "Node sent at T1 / Python ran at T2 / returned at T3."
+The hardest PL bugs hide where Node hands a call to the Python zygote (errors get swallowed into the call's `output`). **`./scripts/inject-trace.sh --worktree <wt> --seam` wires this for you** (reversible): a server middleware binds one corr id per request, the code-caller stamps it into every Python call payload, and the zygote reads it back — so `code-caller-native:call sent` and `zygote:call recv` share the id. Then `sort` / `--corr <id>` lines up "Node sent at T1 / Python ran at T2 / returned at T3" (and the slowest-gap surfaces the stall — e.g. the zygote's ~10s cold-import warmup). To carry it by hand instead: stamp the id with `withCorrelation` on the Node side, pass it in the stdin payload, print it from `pldebug_trace.trace(..., corr=call_id)`.
 
 ## Rules
 - **Ring discipline.** Default `--ring 0`. Widening is a deliberate step, not the start. A 5000-line trace you can't read is a failure.

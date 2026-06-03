@@ -52,7 +52,7 @@ Hot paths already use `import debugfn from 'debug'` (e.g. `code-caller-native.ts
 - **Element-level:** `question_phases` / element code is invoked inside the loop; wrap the per-element call to time `generate`/`render`/`grade`/`parse` phases.
 
 ### A5. Code-caller boundary (TS ⇄ Python correlation)
-`apps/prairielearn/src/lib/code-caller/code-caller-native.ts` is the Node side that spawns the zygote and does stdin→FD3 round-trips (state machine: CREATED→WAITING→IN_CALL→…). Log the JSON **in** and **out** with a generated `call_id`, and pass that `call_id` into the stdin payload so the Python-side log (A4) can print it too. That single shared ID is what lets you line up "Node sent X at T1" with "Python ran X at T2, returned at T3."
+`apps/prairielearn/src/lib/code-caller/code-caller-native.ts` is the Node side that spawns the zygote and does stdin→FD3 round-trips (state machine: CREATED→WAITING→IN_CALL→…). Log the JSON **in** and **out** with a generated `call_id`, and pass that `call_id` into the stdin payload so the Python-side log (A4) can print it too. That single shared ID is what lets you line up "Node sent X at T1" with "Python ran X at T2, returned at T3." **`inject-trace.sh --seam` wires exactly this, automatically and reversibly:** a server middleware binds one corr id per request, the code-caller stamps it into every Python call payload, and the zygote reads it back — so `code-caller-native:call sent` and `zygote:call recv` share the corr in one merged timeline. (Validated on the warm stack; the slowest-gap even surfaces the zygote's ~10s cold-import stall.)
 `code-caller-container.ts` is the same contract but Python runs in a Docker container (production-like isolation) — instrument identically.
 
 ### A6. HTTP request envelope
