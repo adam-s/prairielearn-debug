@@ -26,7 +26,7 @@
 set -euo pipefail
 
 HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PL_MAIN="${PL_MAIN:-/Users/adamsohn/Projects/Temp/PrairieLearn}"
+PL_MAIN="${PL_MAIN:-$(dirname "$HARNESS_DIR")/PrairieLearn}"  # default: a sibling PrairieLearn checkout
 
 CASE_ID="${1:?usage: setup-blind.sh <case-id> <iter>  (e.g. issue-15027 002)}"
 ITER="${2:?usage: setup-blind.sh <case-id> <iter>  (e.g. issue-15027 002)}"

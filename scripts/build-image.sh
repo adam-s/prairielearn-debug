@@ -17,7 +17,7 @@
 #
 set -euo pipefail
 
-PL_MAIN="${PL_MAIN:-/Users/adamsohn/Projects/Temp/PrairieLearn}"
+PL_MAIN="${PL_MAIN:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/PrairieLearn}"  # default: a sibling PrairieLearn checkout
 TAG="${1:-pl-debug:base}"
 CTX="${2:-$PL_MAIN}"
 

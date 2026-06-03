@@ -9,7 +9,7 @@ All issue work is isolated so the harness repo and the PrairieLearn main checkou
 | Space | Path | Mutable? | Purpose |
 |---|---|---|---|
 | **Harness repo** | this repo | NO (during a journey) | scripts, skills, hooks, packages, docker-compose |
-| **PL main** | `$PL_MAIN` (default `/Users/adamsohn/Projects/Temp/PrairieLearn`) | **NEVER** | the pristine source the worktrees branch from |
+| **PL main** | `$PL_MAIN` (default: a sibling `PrairieLearn/` checkout) | **NEVER** | the pristine source the worktrees branch from |
 | **Worktree** | `/tmp/prairielearn-debug-worktrees/<id>/prairielearn/` | YES — **anything** | all issue-specific code edits + trace injection |
 
 ## Total license inside the worktree

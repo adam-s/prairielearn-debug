@@ -22,7 +22,7 @@
 set -euo pipefail
 
 HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PL_MAIN="${PL_MAIN:-/Users/adamsohn/Projects/Temp/PrairieLearn}"
+PL_MAIN="${PL_MAIN:-$(dirname "$HARNESS_DIR")/PrairieLearn}"  # default: a sibling PrairieLearn checkout
 WORKTREE_ROOT="/tmp/prairielearn-debug-worktrees"
 
 ISSUE_ID="" PR_ID="" BRANCH="" LOCAL=""

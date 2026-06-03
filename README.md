@@ -8,7 +8,10 @@ The product is the **instructions**, not any single fix. `.claude/` — the skil
 
 ## Getting started
 
+The harness branches throwaway worktrees off a **read-only PrairieLearn checkout**, so clone PL beside this repo (or point `$PL_MAIN` at an existing checkout):
+
 ```bash
+git clone https://github.com/PrairieLearn/PrairieLearn   # the source under test (a sibling dir; or set $PL_MAIN)
 git clone <this-repo> && cd prairielearn-debug
 ./scripts/build-image.sh        # build the PL image, our way (once; ~5GB)
 claude
@@ -83,4 +86,4 @@ evals/     the tuning cases (scrubbed bug + accepted fix) that built the instruc
 
 ## Requirements
 
-Docker · Git · Node · the `gh` CLI · `jq` · ~5GB disk · Claude Code, installed and authenticated.
+Docker · Git · Node · the `gh` CLI · `jq` · ~5GB disk · Claude Code (installed + authenticated) · a **PrairieLearn checkout** beside this repo (or `$PL_MAIN`).

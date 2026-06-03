@@ -4,7 +4,7 @@
 #
 # Three spaces (see rules/worktree-boundaries.md):
 #   - Harness repo  : this repo. Editable ONLY when working on the harness itself.
-#   - PL main       : /Users/adamsohn/Projects/Temp/PrairieLearn — NEVER edited.
+#   - PL main       : $PL_MAIN (default: a sibling PrairieLearn/ checkout) — NEVER edited.
 #   - Worktree      : /tmp/prairielearn-debug-worktrees/issue-N/... — all issue edits.
 #
 # This hook hard-denies the one mistake that corrupts the model: editing the
@@ -14,8 +14,8 @@
 # Reads the tool-call JSON on stdin; emits a permission decision JSON on stdout.
 set -euo pipefail
 
-# A cloner sets PL_MAIN to their PrairieLearn checkout; default is the dev path.
-PL_MAIN="${PL_MAIN:-/Users/adamsohn/Projects/Temp/PrairieLearn}"
+# A cloner sets PL_MAIN to their PrairieLearn checkout; default is a sibling PrairieLearn dir.
+PL_MAIN="${PL_MAIN:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/PrairieLearn}"
 
 input="$(cat)"
 # Extract the target path without requiring jq (fall back to grep/sed).
