@@ -1,77 +1,86 @@
 # PrairieLearn Debug Harness
 
-Reproduce, **trace**, and fix one [PrairieLearn](https://github.com/PrairieLearn/PrairieLearn) bug at a
-time — empirically, by running a **real** PL under your control. Boot it in Docker, run your worktree's
-code with hot-reload, inject precise-timestamped logs across every layer (Node · SQL · the TS⇄Python
-code-caller · the Python zygote), drive it with Playwright, and read **one merged timeline** plus
-token-cheap screenshots.
+A debugging harness for [PrairieLearn](https://github.com/PrairieLearn/PrairieLearn), driven by Claude Code. Point it at a bug and it boots a **real** PrairieLearn, reproduces the bug by *running* it — timestamped trace logs across every layer, screenshots, one merged timeline — and fixes it in a throwaway worktree.
 
-PL is multi-process and multi-language; bugs hide *between* the layers. This harness makes those seams
-observable — by running it, not by reading it.
+No mocks. No reading-the-source-and-hoping. Just a real, multi-process PL under your control, instrumented so you can see what ran where and when.
 
-> **The product is the instructions, not any single fix.** `.claude/` (skills + invariants) is what
-> drives Claude Code; `scripts/` and `packages/` are the tools it reaches for.
+The product is the **instructions**, not any single fix. `.claude/` — the skills and invariants Claude Code reads on startup — *is* the harness; `scripts/` and `packages/` are the tools it reaches for. And the instructions weren't hand-written — they were tuned by a loop (below).
 
-## How it was developed
-
-An **eval-driven tuning loop** (the `tune` skill):
-
-1. A **blind** Claude sub-agent is dropped in a `/tmp` workspace with only the curated `.claude/`
-   instructions and a *scrubbed* bug report — no access to the merged fix, the eval frame, or this
-   repo's history.
-2. It must reproduce the bug **empirically** (run it, slice it, trace it, screenshot it) and produce a fix.
-3. A **blind judge** compares its diff to the accepted PR.
-4. Wherever the blind agent went wrong, *some instruction* was too soft, missing, or contradictory —
-   fix that **generally** (never overfit to the probe), throw the code away, and repeat.
-
-Run across many subsystems (render, grading, authz, elements, date logic, the TS⇄Python seam) until a
-fresh agent solves cleanly. The harness you see is the residue of that loop.
-
-## Use it with Claude Code
-
-One-time:
+## Getting started
 
 ```bash
-./scripts/build-image.sh                 # build pl-debug:base (once; ~5GB)
-npm install && npx playwright install chromium
+git clone <this-repo> && cd prairielearn-debug
+./scripts/build-image.sh        # build the PL image, our way (once; ~5GB)
+claude
 ```
 
-Then just ask Claude Code — the skills drive everything:
+That's it. Claude Code reads `.claude/` automatically. Then tell it what to debug:
+
+```
+> /debug-issue 14739
+```
+
+It reproduces the bug empirically, names the root cause from the evidence, fixes it in an isolated worktree, and shows you before vs. after.
+
+## What it does
+
+- **Boots a real PL** in Docker and runs *your* code with hot-reload — Node, the Python zygote, Postgres, the works.
+- **Traces every layer** into one sortable timeline (`<time> <corr-id> <where> <what>`). A shared `call_id` even lines up the Node and Python sides of a single grading call across the process boundary.
+- **Slices** — pulls one function out and drives it with crafted inputs when that's the smallest thing that shows the bug. The fast inner loop.
+- **Drives the browser** with Playwright — personas, render-gating, token-cheap before/after screenshots.
+- **Stays clean** — the harness and PL's source are read-only (a hook *hard-blocks* writes to them); every edit lands in a disposable worktree.
+
+## The skills
+
+Type `/` in Claude Code:
 
 - **`/debug-issue N`** — the full journey: reproduce → trace → classify → fix → verify.
-- **`/slice`** — pull one function/module out and exercise it with instrumented I/O; the fast inner loop.
-- **`/trace`** — concentric timestamped logging across the running app.
-- **`/journey-run`** — host Playwright: personas, render-gating, before/after screenshots.
+- **`/slice`** — isolate one function and exercise it with instrumented inputs and outputs.
+- **`/trace`** — concentric timestamped logging across the running app (`--seam` wires the TS⇄Python boundary).
+- **`/journey-run`** — host Playwright: personas, render-gating, before/after shots.
 - **`/red-team`** — adversarial bug-hunt of a diff before you trust it.
 
-Under the hood (Claude runs these for you): `spawn-journey.sh` (worktree + scaffold) → `inject-trace.sh`
-(the trace spine; `--seam` wires the TS⇄Python boundary, `--wide` the whole logging layer) →
-`run-journey.sh` (warm boot + golden-template state reset + Playwright + capture). Evidence lands in
-`/tmp/prairielearn-debug/<id>/` (screenshots + the merged `logs/trace.log`).
+## How it was built
 
-## The ideas that make it work
+The `.claude/` instructions are the residue of an **eval-driven tuning loop**:
 
-- **Empirical, not static** — reproduce and verify by *running* the code, at the smallest layer that
-  exhibits the bug (often a **slice**: one function, crafted inputs), up to the full browser journey.
-- **One timeline** — every layer appends `<ISO-ms> <corr> <ring> <where> <what>` to one file; `sort`
-  gives true cross-process order, and a shared **call_id** lines up the Node and Python sides of a
-  code-caller call (`inject-trace.sh --seam`).
-- **Boot once, reset state** — build the image once, keep the stack warm, reset from a golden-template
-  DB in ~14s; never `down`/`up` per run.
-- **Token-cheap evidence** — screenshots are ~1024px low-quality JPEGs (Claude tokenizes by dimensions).
-- **Three spaces, one mutable** — the harness repo and PL main are read-only (a hook *hard-blocks*
-  writes to PL main); all PL edits go in a disposable worktree, where anything goes to get it running.
+1. A **blind** Claude sub-agent gets a `/tmp` workspace with only the instructions and a *scrubbed* bug report — no access to the real fix, the loop, or this repo's history.
+2. It has to reproduce and fix the bug **empirically**.
+3. A **blind judge** compares its diff to the actually-merged fix.
+4. Wherever the blind agent went wrong, some instruction was too soft — fix it **generally** (never overfit to the one bug), throw the code away, repeat.
+
+Run it across many subsystems until a fresh agent solves cleanly:
+
+```
+manual-grading breadcrumb    browser journey   → exact-match fix; enabled the whole browser path
+rubric save reload           browser (reused)  → solved with zero new setup; +1 generalized rule
+pl-drawing numeric label     host slice        → cheapest solve, no Docker; no change needed
+access-control date parsing  TS slice          → essentially the exact merged fix; no change needed
+```
+
+Two no-change solves in a row is the goal: the instructions are good enough that a fresh agent lands the fix on its own.
+
+## How it works
+
+Claude Code reads `.claude/` on startup:
+
+- **CLAUDE.md** — the always-loaded invariants: *empirical, not static* · *smallest sufficient layer* · *one timeline* · *boot once, reset state*.
+- **skills/** — the slash commands above.
+- **rules/** — the journey contract, the worktree boundary, and the generalization law that keeps the instructions from overfitting.
+- **reference/** — how PL flows (*what* you trace), every trace seam (*where* to inject), and the boot model (*how* to run it).
+- **hooks/** — write-guards and cleanup.
+
+The runtime: build the image once (keyed to the commit under test), keep the stack **warm**, and reset state from a golden-template DB in ~14s between runs — never `down`/`up`. Bugs reproduce at the smallest layer that shows them: a host slice, a unit test, or the full browser-and-DB journey.
 
 ## Layout
 
-```text
-.claude/   CLAUDE.md (invariants) · skills/ · rules/ · reference/ (architecture-patterns · control-surfaces · boot-and-state)
-scripts/   build-image · spawn-journey · inject-trace (+ seam-patch) · run-journey · db-reset · load-course · cleanup
-packages/  debug (@pldebug/trace — TS + Python spine) · dev-tools (journey helpers + trace-reader)
-evals/     tuning cases (scrubbed issue + ground-truth) · bin/setup-blind.sh
+```
+.claude/   CLAUDE.md · skills/ · rules/ · reference/ · hooks/
+scripts/   build-image · spawn-journey · inject-trace · run-journey · db-reset · ...
+packages/  debug (@pldebug/trace — the TS + Python trace spine) · dev-tools (journey helpers + trace-reader)
+evals/     the tuning cases (scrubbed bug + accepted fix) that built the instructions
 ```
 
 ## Requirements
 
-Docker · Git · Node · `gh` CLI · `jq` · ~5GB disk for the image. Host port defaults to `127.0.0.1:3010`
-(IPv4, free port — a process on `[::1]:PORT` could otherwise shadow `localhost` and make a `200` lie).
+Docker · Git · Node · the `gh` CLI · `jq` · ~5GB disk · Claude Code, installed and authenticated.
