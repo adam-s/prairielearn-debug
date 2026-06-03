@@ -28,6 +28,12 @@ trap 'rm -f "$PATCHED"' EXIT
 # Prepend the labs frontend directive; keep PL's own parser directives below it.
 { echo '# syntax=docker/dockerfile:1-labs'; cat "$CTX/Dockerfile"; } > "$PATCHED"
 
-echo "Building $TAG from $CTX (patched Dockerfile → labs frontend, buildx)…"
-DOCKER_BUILDKIT=1 docker buildx build -f "$PATCHED" -t "$TAG" "$CTX"
+# Stamp the source commit so run-journey can detect image≠worktree skew and rebuild.
+# (PL bakes workspace packages into the image; they're not hot-reloaded, so the image
+# must match the commit under test.)
+LABEL=()
+if SHA="$(git -C "$CTX" rev-parse HEAD 2>/dev/null)"; then LABEL=(--label "pldebug.commit=$SHA"); fi
+
+echo "Building $TAG from $CTX${SHA:+ @ ${SHA:0:12}} (patched Dockerfile → labs frontend, buildx)…"
+DOCKER_BUILDKIT=1 docker buildx build "${LABEL[@]}" -f "$PATCHED" -t "$TAG" "$CTX"
 echo "✓ built $TAG"

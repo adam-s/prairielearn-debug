@@ -65,14 +65,33 @@ export PL_TRACE_RING="${RING:-99}"
 
 echo "=== journey $JOURNEY_ID$VARIANT  ($BASE_URL) ==="
 
-# 1. image (build once, our way)
-docker image inspect pl-debug:base >/dev/null 2>&1 || "$HARNESS_DIR/scripts/build-image.sh"
+# 1. image keyed to the worktree's commit. PL builds its workspace packages INTO the
+#    image (packages/*/dist is gitignored and NOT hot-reloaded — only apps/src is
+#    mounted), so the image's baked packages must match the source under test or the
+#    app crashes on a missing export. build-image.sh stamps the source commit; here we
+#    rebuild on mismatch — making "the warm image must match the commit under test"
+#    an enforced check, not a discipline you can violate.
+PL_SHA="$(git -C "$WORKTREE_PATH" rev-parse HEAD 2>/dev/null || true)"
+IMG_SHA="$(docker image inspect pl-debug:base --format '{{ index .Config.Labels "pldebug.commit" }}' 2>/dev/null || true)"
+if ! docker image inspect pl-debug:base >/dev/null 2>&1; then
+  echo "building pl-debug:base at ${PL_SHA:0:12}…"
+  "$HARNESS_DIR/scripts/build-image.sh" pl-debug:base "$WORKTREE_PATH"
+elif [[ -n "$PL_SHA" && "$IMG_SHA" != "$PL_SHA" ]]; then
+  echo "image (${IMG_SHA:0:12}) ≠ worktree (${PL_SHA:0:12}) — rebuilding (packages/dist would skew)…"
+  "$HARNESS_DIR/scripts/build-image.sh" pl-debug:base "$WORKTREE_PATH"
+fi
 
-# 2. ensure the stack is UP (warm — don't down/up per run)
+# 2. ensure the stack is UP (warm — don't down/up per run), and recreate it if it's
+#    running from a now-stale image (e.g. after a commit-mismatch rebuild).
 cd "$HARNESS_DIR"
+WANT_IMG="$(docker image inspect pl-debug:base --format '{{.Id}}' 2>/dev/null || true)"
+HAVE_IMG="$(docker inspect "$CONTAINER" --format '{{.Image}}' 2>/dev/null || true)"
 if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
   echo "booting warm stack (first run)…"
   docker compose up -d
+elif [[ -n "$WANT_IMG" && "$HAVE_IMG" != "$WANT_IMG" ]]; then
+  echo "warm container is from a stale image — recreating…"
+  docker compose up -d --force-recreate
 fi
 
 # 3. wait for /pl
