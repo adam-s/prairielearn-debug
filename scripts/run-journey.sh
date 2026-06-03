@@ -16,7 +16,7 @@
 set -euo pipefail
 
 HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISSUE_ID="" PR_ID="" LOCAL="" VARIANT="" RING="" TEARDOWN=false
+ISSUE_ID="" PR_ID="" LOCAL="" VARIANT="" RING="" TEARDOWN=false PACKAGES=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --issue) ISSUE_ID="$2"; shift 2 ;;
@@ -24,6 +24,7 @@ while [[ $# -gt 0 ]]; do
     --local) LOCAL=1; shift ;;
     --variant) VARIANT="-$2"; shift 2 ;;
     --ring) RING="$2"; shift 2 ;;
+    --package) PACKAGES="$2"; shift 2 ;;
     --teardown) TEARDOWN=true; shift ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
@@ -48,6 +49,22 @@ fi
 ARTIFACTS_DIR="/tmp/prairielearn-debug/$JOURNEY_ID"
 export ARTIFACTS_DIR
 export JOURNEY_ID
+
+# --package <names>: debug a bug INSIDE a workspace package. PL bakes packages/*/dist
+# into the image and doesn't hot-reload it (only apps/* source is mounted), so we mount
+# the named packages' source and rebuild their dist before the app boots (pl-entrypoint).
+# docker-compose.override.yml is auto-merged by `docker compose`; (re)generate or clear it
+# each run so it never leaks into an unrelated journey.
+rm -f "$HARNESS_DIR/docker-compose.override.yml"
+if [[ -n "$PACKAGES" ]]; then
+  export PL_REBUILD_PACKAGES="${PACKAGES//,/ }"
+  { echo "services:"; echo "  pl:"; echo "    volumes:"
+    for _p in $PL_REBUILD_PACKAGES; do
+      echo "      - \${WORKTREE_PATH}/packages/${_p}/src:/PrairieLearn/packages/${_p}/src"
+    done
+  } > "$HARNESS_DIR/docker-compose.override.yml"
+  echo "package-debug: mount + rebuild packages [$PL_REBUILD_PACKAGES] from the worktree"
+fi
 export HOST_PORT="${PL_HOST_PORT:-3010}"
 
 [[ -f "$JOURNEY_DIR/scenario.ts" ]] || { echo "error: $JOURNEY_DIR/scenario.ts missing (spawn first)" >&2; exit 1; }

@@ -24,5 +24,16 @@ if [ -n "${CONDUCTOR_WORKSPACE_NAME:-}" ]; then
   fi
 fi
 
+# Rebuild any worktree-mounted workspace packages so the app uses THEIR code.
+# packages/*/dist is baked into the image and is NOT hot-reloaded (only apps/* source
+# is mounted), so debugging code INSIDE a package needs its dist rebuilt from the
+# mounted source BEFORE the app starts. Driven by run-journey --package <name>.
+if [ -n "${PL_REBUILD_PACKAGES:-}" ]; then
+  for p in $PL_REBUILD_PACKAGES; do
+    echo "[pl-entrypoint] rebuilding packages/$p from mounted source…"
+    ( cd "/PrairieLearn/packages/$p" && yarn build ) || echo "[pl-entrypoint] packages/$p build FAILED"
+  done
+fi
+
 # Hand off to PL's supported boot (migrate-dev + make dev, with DEV=true).
 exec /PrairieLearn/scripts/init.sh

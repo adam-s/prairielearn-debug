@@ -23,6 +23,8 @@ services:
       PL_TRACE_FILE: '${PL_TRACE_FILE:-/workspace/artifacts/logs/trace.log}'
       PL_TRACE_RING: '${PL_TRACE_RING:-99}'
       DEBUG: '${PL_DEBUG:-}'
+      # workspace packages to rebuild from mounted source before boot (run-journey --package)
+      PL_REBUILD_PACKAGES: '${PL_REBUILD_PACKAGES:-}'
     volumes:
       # our boot override (PL image untouched)
       - ./scripts/pl-entrypoint.sh:/usr/local/bin/pl-entrypoint.sh:ro
