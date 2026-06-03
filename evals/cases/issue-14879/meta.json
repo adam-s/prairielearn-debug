@@ -6,7 +6,11 @@
   "base_commit": "a8f16e9f4ebd49e573bfa501ce3ad8359a4805d1",
   "buggy_tree_note": "PR base (2026-05-01). At base, the legacy->modern access-control migration (migration.ts) passes legacy startDate/endDate strings through unchanged, so a value with fractional seconds and/or a timezone marker (e.g. '2019-09-03T08:00:00.179Z') is not normalized to the whole-second local date the modern format expects. Pure TS transformation (rules -> accessControl JSON), no DB — sliceable as a unit-test/snippet (a migration.test.ts already exercises it); the core date logic is dep-free string handling.",
   "files": ["apps/prairielearn/src/lib/assessment-access-control/migration.ts"],
-  "grading": "judge",
+  "grading": "oracle+judge",
+  "oracle": {
+    "test_files": ["apps/prairielearn/src/lib/assessment-access-control/migration.test.ts"],
+    "cmd": "npx vitest run src/lib/assessment-access-control/migration.test.ts"
+  },
   "leak_terms": ["input_date", "normalizeDateForInputDate", "whole-second", "sproc"],
   "scrubbed": "issue.md states the symptom (legacy dates with fractional seconds / timezone specifiers migrate wrong, inconsistent with plain dates) and the expected whole-second result. Removed the implementation (a regex that drops fractional/zone text) and the rationale that it must match the `input_date` sproc — the solver must locate the migration's date handling and decide how to normalize.",
   "ground_truth_summary": "The legacy->modern access-control migration didn't normalize rule dates, so fractional seconds / timezone markers passed through into the modern dateControl values. Fix: add `normalizeDateForInputDate(date)` (regex extracting `YYYY-MM-DD` + `HH:MM:SS`, dropping fractional seconds and trailing zone text, matching the `input_date` sproc which uses only whole-second date+time) and `normalizeRuleDates(rule)`, applied via `.map(normalizeRuleDates)` before migrating. +18/-1 in migration.ts (plus regression tests)."
