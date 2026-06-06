@@ -17,7 +17,7 @@ Optimize for what the harness is uniquely good at: **empirical reproduction + be
    gh pr list -R PrairieLearn/PrairieLearn --search "NNN in:title,body" --state all
    ```
 3. **Score harness-fit (1–5 each; prefer the highest total):**
-   - **Reproducibility** — clear, deterministic steps a fresh agent could follow; no proprietary data / prod scale / external SaaS.
+   - **Reproducibility** — clear, deterministic steps a fresh agent could follow; no proprietary *data*. External services (AI/LLM, AWS SQS/Lambda, etc.) are **fine** — emulate/proxy/stub them (Part J); only prod-scale or flaky-timing bugs are out.
    - **Localization** — smells like one function/module/layer (sliceable).
    - **Fix-size** — a smallest-sufficient fix, not a refactor or a design change.
    - **Observability** — produces visible evidence: a render bug to screenshot, or a logic bug to capture on the trace timeline.
@@ -133,6 +133,16 @@ A candidate may **not reproduce on current master** — it was fixed in the mean
 - **The resolving change (if findable):** `git log` / blame the suspect path between the issue's date and now to name the commit/PR that fixed it.
 
 File it with `share-journey.sh --stage issue` (no PR), title *"Appears resolved on master: <original title>"*, body = clickable upstream reference + repro + the proof above. **Serious proof only** — a hunch is not proof; if you can neither reproduce it nor prove resolution, drop the candidate.
+
+## Part J — Satisfying external dependencies (fake them, don't skip)
+
+A bug that touches an external service is **in scope** — reproduce it by **emulating, proxying, or stubbing** the external in our space (total license; building the fake is part of GATHER):
+
+- **AI / LLM** (AI grading, AI question generation): route PL's model call through a **proxy** to an available endpoint (e.g. a Modal-hosted model using on-hand credits) or a **deterministic mock** returning canned responses keyed to the input. The bug is usually in PL's *handling* of the response, not the model — a mock often suffices and is fully reproducible.
+- **AWS (SQS / Lambda / S3 / …)**: emulate with **localstack** or PL's dev-mode local path, or stub the client. (S3 already runs locally via s3rver.)
+- **Any external**: build the smallest fake that triggers the bug; **record what you faked** in the PR so a maintainer can map it to the real service.
+
+Only exclude a bug when the external's *own* behavior is the defect and can't be faithfully emulated. A missing external is a harness problem to solve, not a reason to skip — get creative.
 
 ---
 
