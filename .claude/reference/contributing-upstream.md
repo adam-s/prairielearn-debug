@@ -25,6 +25,8 @@ Optimize for what the harness is uniquely good at: **empirical reproduction + be
 4. **Shortlist 2–3, then SPIKE the top pick** (fastest possible reproduction) *before* committing or filing an issue.
 5. **Avoid:** auth/security-owned areas (maintainers often want to drive these), flaky/heisenbugs, infra/deploy-only, and anything where "what's correct?" is an open design question.
 
+**Triage fields to capture per candidate** (standard bug-triage, for the catalog): **severity** (impact — data-loss / crash / broken-feature / cosmetic) · **domain** (Python · client TS/React · server TS · SQL+DB · Docker/infra · sync · grading · workspace · migration · build) · **PR status** (none / open #N) · **already-resolved?** (a *proven* non-repro is a close-suggestion — Part I; a duplicate, or a suspect file changed by a merged PR, is a hint) · **difficulty** (easy/medium/hard) · **reproducibility** (always / sometimes) · **age/engagement** (created·updated·comments) · **suspect file/area**.
+
 ---
 
 ## Part B — Never cross-post to upstream (the rules + the enforcement)
