@@ -54,10 +54,11 @@ Edit **only** in the worktree — the write-guard hook blocks PL main. Make the 
 Most journeys stop at BUILD with `fix-summary.md`. To **propose** the fix, the **contribute** skill drives this phase — full contract in [reference/contributing-upstream.md](../reference/contributing-upstream.md). It is **fork-only** (never upstream; `guard-upstream-push.sh` enforces it) and demands the dual-test proof:
 
 - **Their tests.** Add a regression test in PL's idiom; run it **red on the base branch, green with the fix**, plus the changed module's **neighbors** — `./scripts/run-pl-tests.sh --issue N <path>` (warm container).
-- **Our evidence.** The journey's before/after — trace timeline for logic bugs; for **any visual/UI change, captioned before/after screenshots are REQUIRED** (they are the proof; lead the PR with them). Add a **Mermaid** diagram only when a flow/sequence is clearer as a picture.
+- **Our evidence.** The journey's before/after — trace timeline for logic bugs; for **any visual/UI change, captioned before/after screenshots are REQUIRED** (they are the proof; lead the PR with them), hosted via `./scripts/upload-evidence.sh --issue N <imgs>` so they render inline but never enter the fix diff. Add a **Mermaid** diagram only when a flow/sequence is clearer as a picture.
+- **Justify it.** The PR argues correctness, not just describes: a before → after **code block**, a one-line **why it's correct**, and a **regression check that bounds the blast radius** — every caller/consumer of the changed symbol traced, neighbors left unchanged (with their passing tests), red-team siblings. Minimal prose, but the argument is explicit.
 - **Publish.** Revert trace injection, commit (title `<Verb> <effect>`, `Co-Authored-By: Claude` trailer), then `./scripts/share-journey.sh` forks → files the issue → pushes → opens the fork-internal PR from `templates/{issue-body,pr-body}.md`. Both the issue and the PR carry a **visible, clickable** link to the original upstream issue.
 
-**GATE:** regression test red→green + neighbors green + red-team clean + **explicit user go-ahead**. No publish otherwise — and never to upstream. Then **always tear down**: `./scripts/cleanup.sh --issue N --keep-artifacts` (don't leave the stack/worktree running).
+**GATE:** regression test red→green + neighbors green + red-team clean + PR justifies correctness & bounds blast radius + **explicit user go-ahead**. No publish otherwise — and never to upstream. Then **always tear down**: `./scripts/cleanup.sh --issue N --keep-artifacts` (don't leave the stack/worktree running).
 
 ---
 
