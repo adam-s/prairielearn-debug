@@ -1,0 +1,61 @@
+diff --git a/apps/prairielearn/src/tests/fileEditor.test.ts b/apps/prairielearn/src/tests/fileEditor.test.ts
+index ed20a3446..e4a51e345 100644
+--- a/apps/prairielearn/src/tests/fileEditor.test.ts
++++ b/apps/prairielearn/src/tests/fileEditor.test.ts
+@@ -798,6 +798,7 @@ function doFiles(data: {
+       testDeleteFile({
+         url: data.url + '/' + encodePath(path.join(data.path, 'subdir')),
+         path: path.join(data.path, 'subdir', 'testfile.txt'),
++        removedDir: path.join(data.path, 'subdir'),
+       });
+     });
+     describe('Client Files', function () {
+@@ -828,6 +829,7 @@ function doFiles(data: {
+       testDeleteFile({
+         url: data.url + '/' + encodePath(path.join(data.path, data.clientFilesDir, 'subdir')),
+         path: path.join(data.path, data.clientFilesDir, 'subdir', 'testfile.txt'),
++        removedDir: path.join(data.path, data.clientFilesDir, 'subdir'),
+       });
+     });
+     describe('Server Files', function () {
+@@ -859,6 +861,7 @@ function doFiles(data: {
+         testDeleteFile({
+           url: data.url + '/' + encodePath(path.join(data.path, data.serverFilesDir, 'subdir')),
+           path: path.join(data.path, data.serverFilesDir, 'subdir', 'testfile.txt'),
++          removedDir: path.join(data.path, data.serverFilesDir, 'subdir'),
+         });
+       }
+     });
+@@ -892,6 +895,7 @@ function doFiles(data: {
+           testDeleteFile({
+             url: data.url + '/' + encodePath(path.join(data.path, data.testFilesDir, 'subdir')),
+             path: path.join(data.path, data.testFilesDir, 'subdir', 'testfile.txt'),
++            removedDir: path.join(data.path, data.testFilesDir, 'subdir'),
+           });
+         }
+       });
+@@ -1078,7 +1082,7 @@ function testRenameFile(params: {
+   pullAndVerifyFileInDev(params.path, params.contents);
+ }
+ 
+-function testDeleteFile(params: { url: string; path: string }) {
++function testDeleteFile(params: { url: string; path: string; removedDir?: string }) {
+   describe(`GET to ${params.url}`, () => {
+     it('should load successfully', async () => {
+       const res = await fetch(params.url);
+@@ -1119,5 +1123,15 @@ function testDeleteFile(params: { url: string; path: string }) {
+     });
+   });
+ 
++  // Deleting the last file in a directory should also remove the now-empty preceding
++  // directories from disk, matching how deleting a question/assessment behaves (issue 4633).
++  if (params.removedDir) {
++    describe(`delete_file should remove the now-empty ${params.removedDir}`, function () {
++      it('should not exist on disk', async () => {
++        assert.isFalse(await fs.pathExists(path.join(courseRepo.courseLiveDir, params.removedDir!)));
++      });
++    });
++  }
++
+   pullAndVerifyFileNotInDev(params.path);
+ }
