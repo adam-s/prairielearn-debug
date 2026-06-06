@@ -37,7 +37,7 @@ Run [debug-issue](../debug-issue/SKILL.md) end-to-end (PRE-FLIGHT → GATHER →
 ### 4. PACKAGE — the issue + PR bodies
 Fill `templates/issue-body.md` → `journeys/<id>/issue-body.md` and `templates/pr-body.md` → `journeys/<id>/pr-body.md` from `fix-summary.md`, in PL's language (sentence case, PL vocabulary, terse bullets).
 - **Reference the original upstream issue** in both bodies — a visible, clickable link (e.g. `[PrairieLearn/PrairieLearn#<N>](https://github.com/PrairieLearn/PrairieLearn/issues/<N>)`).
-- **If the bug is UI-representable**, lead the PR with **before/after screenshots, each captioned**, so a reviewer sees it without reading — host them on a **separate evidence ref** (keep the fix diff clean). Skip screenshots when the change isn't visual.
+- **If the fix changes anything visual, before/after screenshots are REQUIRED** — lead the PR with them, each captioned, hosted on a **separate evidence ref** (keep the fix diff clean). Skip only when the change is genuinely non-visual (backend/logic/SQL/grading internals).
 - **Add a Mermaid diagram only when** a flow/sequence is clearer as a picture than prose.
 - Disclose AI assistance honestly in the PR's mandatory checkbox.
 
