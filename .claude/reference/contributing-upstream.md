@@ -62,10 +62,11 @@ Two independent halves; **both** required before publishing.
 
 | Scope | Command (repo root, in-container) |
 |---|---|
-| One JS/TS unit/integration test | `yarn test <path>.test.ts` |
-| One Playwright e2e test | `yarn test:e2e <path>.spec.ts` |
+| One JS/TS unit/integration test | `pnpm test <path>.test.ts` |
+| One Playwright e2e test | `pnpm --filter @prairielearn/prairielearn test:e2e <path>.spec.ts` |
 | One Python test | `uv run pytest <path>` |
 
+- Use PL's current package manager (check `package.json`'s `packageManager` field — it has changed before). `run-pl-tests.sh` sidesteps this by calling the test bins directly (they're on the container PATH).
 - Vitest + Playwright need Postgres/Redis/S3 — the **warm journey container already has them** (PL's `make start-support` runs at boot). Python tests don't need the DB.
 - Run **single** tests, not the full suite.
 

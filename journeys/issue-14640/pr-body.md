@@ -25,7 +25,7 @@ closes #1
 **Reproduction (before the fix):** open a student instance's time-limit popover, clear the minutes field → the popover renders blank.
 
 **Regression test added:** `apps/prairielearn/src/pages/instructorAssessmentInstances/components/proposedClosingTime.test.ts` — asserts a cleared (NaN) or out-of-range value returns a placeholder instead of throwing. Fails on the base branch (`RangeError`), passes with this change.
-Run it: `yarn test apps/prairielearn/src/pages/instructorAssessmentInstances/components/proposedClosingTime.test.ts`
+Run it: `pnpm test apps/prairielearn/src/pages/instructorAssessmentInstances/components/proposedClosingTime.test.ts`
 
 **Neighbors:** the app `tsgo` typecheck passes; for valid input the extraction is behavior-preserving.
 

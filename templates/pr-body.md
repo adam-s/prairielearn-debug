@@ -41,7 +41,8 @@ closes #<FORK_ISSUE_N>   <!-- the FORK issue (same-repo link). -->
 **Reproduction (before the fix):** <the exact steps, or the failing assertion>
 
 **Regression test added:** `<path>.test.ts` | `<path>_test.py` — fails on the base branch, passes with this change.
-Run it: `yarn test <path>`  /  `uv run pytest <path>`
+Run it: `pnpm test <path>`  /  `uv run pytest <path>`  <!-- use PL's current package manager -->
+
 
 **Neighbors:** existing `<area>` tests still pass.
 

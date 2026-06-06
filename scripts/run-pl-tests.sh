@@ -12,9 +12,11 @@
 # container and run the test from /PrairieLearn. The warm stack already has the
 # support services up (Postgres/Redis/S3), which Vitest's globalSetup needs.
 #
-# Runner is inferred from each path's extension (override with --cmd):
-#   *.test.ts | *.test.tsx | *.test.js  -> yarn test <path>       (Vitest, from repo root)
-#   *.spec.ts                           -> yarn test:e2e <path>    (Playwright e2e)
+# Runner is inferred from each path's extension (override with --cmd). Bins are called directly
+# (vitest/playwright on node_modules/.bin, uv on .venv/bin — all on the container PATH), so this
+# stays package-manager-agnostic (PL has moved yarn -> pnpm and may change again):
+#   *.test.ts | *.test.tsx | *.test.js  -> vitest run <path>       (from repo root)
+#   *.spec.ts                           -> playwright test <path>  (from apps/prairielearn)
 #   *_test.py | test_*.py | *.py        -> uv run pytest <path>    (from repo root)
 #
 # Usage:
@@ -78,7 +80,7 @@ fi
 JS=() E2E=() PY=()
 for p in "${PATHS[@]}"; do
   case "$p" in
-    *.spec.ts|*.spec.tsx)            E2E+=("$p") ;;
+    *.spec.ts|*.spec.tsx)            E2E+=("${p#apps/prairielearn/}") ;;
     *.test.ts|*.test.tsx|*.test.js)  JS+=("$p") ;;
     *_test.py|test_*.py|*.py)        PY+=("$p") ;;
     *) echo "warn: cannot infer a runner for '$p' — pass it via --cmd" >&2 ;;
@@ -86,9 +88,9 @@ for p in "${PATHS[@]}"; do
 done
 
 rc=0
-[[ ${#JS[@]}  -gt 0 ]] && { run_in_container "." "yarn test ${JS[*]}"      || rc=1; }
-[[ ${#E2E[@]} -gt 0 ]] && { run_in_container "." "yarn test:e2e ${E2E[*]}" || rc=1; }
-[[ ${#PY[@]}  -gt 0 ]] && { run_in_container "." "uv run pytest ${PY[*]}"  || rc=1; }
+[[ ${#JS[@]}  -gt 0 ]] && { run_in_container "." "vitest run ${JS[*]}"                       || rc=1; }
+[[ ${#E2E[@]} -gt 0 ]] && { run_in_container "apps/prairielearn" "playwright test ${E2E[*]}" || rc=1; }
+[[ ${#PY[@]}  -gt 0 ]] && { run_in_container "." "uv run pytest ${PY[*]}"                     || rc=1; }
 
 echo ""
 [[ $rc -eq 0 ]] && echo "✓ PL tests passed" || echo "✗ PL tests failed (rc=$rc)"
