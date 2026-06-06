@@ -2,8 +2,8 @@
 PR body for the FORK (branch -> fork default branch). Mirrors PrairieLearn's real
 PR template (Description / Testing / AI-disclosure checkbox) so it is copy-paste
 ready upstream. Keep PL's voice: sentence case, PL vocabulary, terse bullets.
-Reference upstream VISIBLY but BACKTICKED (e.g. `PrairieLearn/PrairieLearn#<N>`) so
-GitHub creates no cross-reference. Fill every <...>, then delete this comment.
+Link the upstream issue with a clickable markdown link (GitHub generally suppresses
+fork->parent cross-references). Fill every <...>, then delete this comment.
 -->
 # Description
 
@@ -18,7 +18,7 @@ GitHub creates no cross-reference. Fill every <...>, then delete this comment.
 | ![before](<evidence-url>) | ![after](<evidence-url>) |
 | *<caption: what's wrong>* | *<caption: what's fixed>* |
 
-**Upstream issue (reference, not cross-posted):** `PrairieLearn/PrairieLearn#<N>`
+**Upstream issue:** [`PrairieLearn/PrairieLearn#<N>`](https://github.com/PrairieLearn/PrairieLearn/issues/<N>)
 closes #<FORK_ISSUE_N>   <!-- the FORK issue (same-repo link). -->
 
 **Root cause:** <the single mechanism, in PL terms, with file:line>

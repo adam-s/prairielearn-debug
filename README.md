@@ -89,7 +89,7 @@ scripts/   build-image · spawn-journey · inject-trace · run-journey · run-pl
 packages/  debug (@pldebug/trace — the TS + Python trace spine) · dev-tools (journey helpers + trace-reader)
 templates/ journey scaffolding (setup.sh, scenario.ts, slice-probe.*) + contribute bodies (issue-body.md, pr-body.md)
 evals/     the tuning cases (scrubbed bug + accepted fix) + bin/ that built the instructions
-journeys/  per-journey working dirs (gitignored): journey.json, reproduction.md, setup.sh, scenario.ts
+journeys/  per-journey history (tracked in git): reproduction.md, setup.sh, scenario.ts, issue-body.md, pr-body.md
 ```
 
 ## Requirements

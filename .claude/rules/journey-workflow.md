@@ -55,7 +55,7 @@ Most journeys stop at BUILD with `fix-summary.md`. To **propose** the fix, the *
 
 - **Their tests.** Add a regression test in PL's idiom; run it **red on the base branch, green with the fix**, plus the changed module's **neighbors** — `./scripts/run-pl-tests.sh --issue N <path>` (warm container).
 - **Our evidence.** The journey's before/after — trace timeline for logic bugs; for a **UI-representable** bug, **captioned before/after screenshots** (so a reviewer sees it without reading). Add a **Mermaid** diagram only when a flow/sequence is clearer as a picture.
-- **Publish.** Revert trace injection, commit (title `<Verb> <effect>`, `Co-Authored-By: Claude` trailer), then `./scripts/share-journey.sh` forks → files the issue → pushes → opens the fork-internal PR from `templates/{issue-body,pr-body}.md`. Both the issue and the PR carry a **visible, backticked** reference to the original upstream issue (no cross-post).
+- **Publish.** Revert trace injection, commit (title `<Verb> <effect>`, `Co-Authored-By: Claude` trailer), then `./scripts/share-journey.sh` forks → files the issue → pushes → opens the fork-internal PR from `templates/{issue-body,pr-body}.md`. Both the issue and the PR carry a **visible, clickable** link to the original upstream issue.
 
 **GATE:** regression test red→green + neighbors green + red-team clean + **explicit user go-ahead**. No publish otherwise — and never to upstream. Then **always tear down**: `./scripts/cleanup.sh --issue N --keep-artifacts` (don't leave the stack/worktree running).
 
@@ -71,3 +71,7 @@ Most journeys stop at BUILD with `fix-summary.md`. To **propose** the fix, the *
 - CONTRIBUTE gate → no half-proven or upstream-touching publish.
 
 One journey at a time, fully understood, then `cleanup.sh --issue N`. To propose the fix, the **contribute** skill takes it from BUILD to a fork-only issue + PR — never upstream.
+
+## Reflect (always, last)
+
+Close every journey — real issues included — with the self-improvement reflex (→ [generalize.md](./generalize.md)): ask what **generalized** instruction change would help a future blind agent, and apply only what generalizes, adds no contradiction, and leaves the instruction set leaner (often: nothing).

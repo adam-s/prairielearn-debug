@@ -25,12 +25,13 @@ HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PL_MAIN="${PL_MAIN:-$(dirname "$HARNESS_DIR")/PrairieLearn}"  # default: a sibling PrairieLearn checkout
 WORKTREE_ROOT="/tmp/prairielearn-debug-worktrees"
 
-ISSUE_ID="" PR_ID="" BRANCH="" LOCAL=""
+ISSUE_ID="" PR_ID="" BRANCH="" LOCAL="" BASE_REF=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --issue) ISSUE_ID="$2"; shift 2 ;;
     --pr) PR_ID="$2"; shift 2 ;;
     --branch) BRANCH="$2"; shift 2 ;;
+    --base) BASE_REF="$2"; shift 2 ;;
     --local) LOCAL=1; shift ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
@@ -69,7 +70,17 @@ else
     meta="$(gh issue view "$ISSUE_ID" --repo PrairieLearn/PrairieLearn --json title,body,url,state)"
     TITLE="$(jq -r '.title' <<<"$meta")"; BODY="$(jq -r '.body' <<<"$meta")"; URL="$(jq -r '.url' <<<"$meta")"
     BRANCH="${BRANCH:-issue-$ISSUE_ID}"
-    BASE_REF="$(git -C "$PL_MAIN" symbolic-ref --short HEAD 2>/dev/null || echo master)"
+    # Base issue branches on CURRENT upstream master (not the possibly-stale local HEAD), so the
+    # repro matches what users have and any eventual fork PR is clean. Override with --base <ref>.
+    if [[ -z "$BASE_REF" ]]; then
+      git -C "$PL_MAIN" fetch --quiet origin 2>/dev/null || echo "  (warning: git fetch origin failed — basing on local refs)" >&2
+      if git -C "$PL_MAIN" rev-parse --verify --quiet origin/master >/dev/null; then
+        BASE_REF="origin/master"
+      else
+        BASE_REF="$(git -C "$PL_MAIN" symbolic-ref --short HEAD 2>/dev/null || echo master)"
+      fi
+    fi
+    echo "  base: $BASE_REF ($(git -C "$PL_MAIN" rev-parse --short "$BASE_REF" 2>/dev/null || echo '?'))"
   else
     meta="$(gh pr view "$PR_ID" --repo PrairieLearn/PrairieLearn --json title,body,url,headRefName,headRepositoryOwner)"
     TITLE="$(jq -r '.title' <<<"$meta")"; BODY="$(jq -r '.body' <<<"$meta")"; URL="$(jq -r '.url' <<<"$meta")"

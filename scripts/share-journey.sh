@@ -27,7 +27,7 @@
 #       --issue-body journeys/issue-N/issue-body.md \
 #       --pr-body    journeys/issue-N/pr-body.md
 #   Flags: --fork <owner/repo> (default <gh-user>/PrairieLearn) · --branch <name>
-#          --stage all|fork|remote|push|issue|pr · --draft · --sync-fork · --dry-run
+#          --stage all|fork|remote|push|issue|pr · --draft · --dry-run
 #          --name "Author" --email "addr"   (default: your GitHub no-reply identity)
 #
 set -euo pipefail
@@ -36,7 +36,7 @@ HARNESS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PL_UPSTREAM="PrairieLearn/PrairieLearn"
 
 ISSUE_ID="" PR_ID="" LOCAL="" FORK="" BRANCH="" STAGE="all"
-ISSUE_BODY="" PR_BODY="" TITLE="" DRAFT="" DRYRUN="" SYNC="" NAME="" EMAIL=""
+ISSUE_BODY="" PR_BODY="" TITLE="" DRAFT="" DRYRUN="" NAME="" EMAIL=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --issue) ISSUE_ID="$2"; shift 2 ;;
@@ -49,7 +49,6 @@ while [[ $# -gt 0 ]]; do
     --pr-body) PR_BODY="$2"; shift 2 ;;
     --title) TITLE="$2"; shift 2 ;;
     --draft) DRAFT=1; shift ;;
-    --sync-fork) SYNC=1; shift ;;
     --dry-run) DRYRUN=1; shift ;;
     --name) NAME="$2"; shift 2 ;;
     --email) EMAIL="$2"; shift 2 ;;
@@ -98,10 +97,8 @@ ensure_fork() {
   fi
   echo "   enabling Issues on $FORK (forks default to OFF)"
   [[ -n "$DRYRUN" ]] || gh repo edit "$FORK" --enable-issues >/dev/null
-  if [[ -n "$SYNC" ]]; then
-    echo "   syncing $FORK default branch from upstream"
-    [[ -n "$DRYRUN" ]] || gh repo sync "$FORK" 2>/dev/null || echo "   (sync skipped/failed — non-fatal)"
-  fi
+  echo "   syncing $FORK default branch from upstream (keeps the PR base current)"
+  [[ -n "$DRYRUN" ]] || gh repo sync "$FORK" 2>/dev/null || echo "   (sync skipped/failed — non-fatal)"
 }
 
 ensure_remote() {
@@ -123,8 +120,13 @@ push_branch() {
     echo "   WARNING: worktree has uncommitted changes — commit the fix (+ regression test) first." >&2
     echo "            Run ./scripts/inject-trace.sh --worktree \"$WT\" --revert before committing." >&2
   fi
-  if git -C "$WT" remote get-url fork >/dev/null 2>&1; then :; else
-    echo "   error: no 'fork' remote — run stage 'remote' first." >&2; return 1; fi
+  if ! git -C "$WT" remote get-url fork >/dev/null 2>&1; then
+    if [[ -n "$DRYRUN" ]]; then
+      echo "   (dry-run: the 'fork' remote would be added by the remote stage)"
+    else
+      echo "   error: no 'fork' remote — run stage 'remote' first." >&2; return 1
+    fi
+  fi
   [[ -n "$DRYRUN" ]] || git -C "$WT" push -u fork "$BRANCH"
   echo "   pushed $BRANCH -> fork"
 }

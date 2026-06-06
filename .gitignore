@@ -1,5 +1,5 @@
-# Per-journey working dirs (ephemeral, recreated by spawn-journey.sh)
-journeys/
+# Per-journey history is TRACKED in git (reproduction.md, setup.sh, scenario.ts,
+# issue-body.md, pr-body.md). The throwaway worktree + artifacts live under /tmp.
 
 # Python bytecode
 __pycache__/

@@ -43,3 +43,6 @@ A short report: hypothesis → repro → root cause (with evidence) → fix → 
 
 ## Cleanup
 `./scripts/cleanup.sh --issue N` (add `--keep-artifacts` to retain evidence). Then `git -C <PL_MAIN> worktree list` to confirm it's gone. Remove trace injection from the worktree with `inject-trace.sh --revert` if you'll keep the branch.
+
+## Reflect (always, last)
+Close out with the self-improvement reflex (→ [rules/generalize.md](../../rules/generalize.md)): what **generalized** instruction change would help a future blind agent on an unrelated issue? Apply only what generalizes, adds no contradiction, and leaves the set leaner — otherwise change nothing.

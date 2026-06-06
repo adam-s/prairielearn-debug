@@ -1,12 +1,12 @@
 <!--
 Issue body for the FORK's tracker (a fix-proposal record). Mirrors PrairieLearn's
-bug-report form. Reference the upstream issue VISIBLY but BACKTICKED so GitHub
-creates no cross-reference on it (it identifies the source without notifying upstream).
-Fill every <...>, then delete this comment.
+bug-report form. Link the upstream issue with a clickable markdown link so reviewers
+get one-click context. (GitHub generally suppresses fork->parent cross-references, so
+this doesn't spam upstream.) Fill every <...>, then delete this comment.
 -->
 ### Details
 
-**Upstream issue (reference, not cross-posted):** `PrairieLearn/PrairieLearn#<N>`
+**Upstream issue:** [`PrairieLearn/PrairieLearn#<N>`](https://github.com/PrairieLearn/PrairieLearn/issues/<N>)
 
 **Summary:** <one sentence in PL terms — course / course instance / assessment / assessment instance / question / variant / submission / element / rubric / …>
 

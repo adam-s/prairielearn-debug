@@ -13,8 +13,9 @@ Invoke: `/contribute` (discover a candidate) · `/contribute 14640` (you already
 
 ## Hard boundaries (non-negotiable)
 - **Fork-only.** Every GitHub write goes to `<your-gh-user>/PrairieLearn`. `scripts/share-journey.sh` targets the fork by construction; the `guard-upstream-push.sh` hook hard-blocks any push/PR/issue to `PrairieLearn/PrairieLearn`.
-- **No cross-posting.** Reference an upstream issue/PR only as a **backticked** code span (`` `PrairieLearn/PrairieLearn#1234` ``) or plain words — never a live `#`/URL, which GitHub turns into a comment on their issue.
+- **No *active* upstream interaction.** Never open PRs/issues or post comments/reviews on `PrairieLearn/PrairieLearn`. A clickable reference **link** to the upstream issue is fine (fork→parent cross-references are generally suppressed).
 - **Explicit go-ahead before anything outward.** Discover, reproduce, fix, and test first; produce the issue + PR bodies; then STOP and ask before `share-journey.sh` runs.
+- **Base on current upstream master.** The fix branch is cut from current `origin/master` (`spawn-journey` fetches first) and the fork's `master` is synced to upstream at publish — so the PR is clean and applies to what maintainers actually have. A stale local checkout causes conflicts.
 
 ## Flow
 
@@ -35,7 +36,7 @@ Run [debug-issue](../debug-issue/SKILL.md) end-to-end (PRE-FLIGHT → GATHER →
 
 ### 4. PACKAGE — the issue + PR bodies
 Fill `templates/issue-body.md` → `journeys/<id>/issue-body.md` and `templates/pr-body.md` → `journeys/<id>/pr-body.md` from `fix-summary.md`, in PL's language (sentence case, PL vocabulary, terse bullets).
-- **Reference the original upstream issue** in both bodies — visible but **backticked** (e.g. `` `PrairieLearn/PrairieLearn#<N>` ``), so it identifies the source without cross-posting.
+- **Reference the original upstream issue** in both bodies — a visible, clickable link (e.g. `[PrairieLearn/PrairieLearn#<N>](https://github.com/PrairieLearn/PrairieLearn/issues/<N>)`).
 - **If the bug is UI-representable**, lead the PR with **before/after screenshots, each captioned**, so a reviewer sees it without reading — host them on a **separate evidence ref** (keep the fix diff clean). Skip screenshots when the change isn't visual.
 - **Add a Mermaid diagram only when** a flow/sequence is clearer as a picture than prose.
 - Disclose AI assistance honestly in the PR's mandatory checkbox.
@@ -48,6 +49,9 @@ Show the issue + PR bodies for review. After the user says go:
 
 ### 6. TEAR DOWN — always clean up after solving
 `./scripts/cleanup.sh --issue N --keep-artifacts` — stop the warm stack and remove the worktree (the fork issue, PR, and branch stay on GitHub; artifacts are retained). Always run this when the journey ends, whether or not it was published — don't leave stacks/worktrees running.
+
+### 7. REFLECT — generalized self-improvement (always, last)
+Close with the reflex (→ [rules/generalize.md](../../rules/generalize.md)): what **generalized** instruction change would help a future blind agent? Apply only what generalizes, adds no contradiction, and leaves the instruction set leaner — else change nothing.
 
 ## Don't
 - Don't open a PR against upstream, or comment on an upstream issue, ever.

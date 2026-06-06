@@ -10,6 +10,20 @@ This is the single most important rule of the tuning loop. It governs every edit
 
 The eval uses one issue at a time as a *probe*. The probe reveals a gap. The fix must close that gap **for all issues**, not memorize the probe. Memorized specifics accumulate into noise and collapse the loop; principles compound.
 
+## Reflect at the end of every journey (the self-improvement reflex)
+
+This is **not only for the `tune` eval** — *every* journey ends with it, real issues included. Once the work is done (and torn down), ask yourself:
+
+> *Knowing what I now know, what single change to the **instructions** — not this specific fix — would most help a blind agent on a future, unrelated issue?*
+
+Hold each candidate to three tests, then apply what survives — as a **separate harness change, never mixed into the fix** — or conclude nothing qualifies and change nothing:
+
+1. **Generalizes** — names no specific issue / file / symbol / library (the law above). Overfit → rewrite as a principle, or drop.
+2. **Adds no contradiction** — reconcile or drop it so the count of conflicting instructions stays **zero**. A new rule that fights an existing one is a regression, not an improvement.
+3. **Leaves the set leaner** — prefer **deleting or tightening** an existing instruction over adding a new one; fold, don't append. The instruction set should trend shorter and clearer, never bloat.
+
+**Silence is a valid — and common — result:** most journeys should change nothing. The reflex itself is the product: an instruction set that compounds instead of accreting.
+
 ## The test (apply to every proposed edit)
 
 Ask: *"Does this name something that only matters for the current probe?"*

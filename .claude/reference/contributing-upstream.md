@@ -2,7 +2,7 @@
 
 The contract for the **contribute** use case: take a real PrairieLearn bug, fix it in the harness, and publish it as an issue + PR **on the user's own fork** — packaged so an upstream maintainer could review and copy it over. This is the *what* and *why*; the **contribute** skill is the sequence; `scripts/share-journey.sh` is the tool.
 
-> **Prime directive: never touch upstream.** No issues, PRs, comments, reviews, or cross-references on `PrairieLearn/PrairieLearn`. Everything lands on the fork. Sharing the result with maintainers is a separate, human-initiated step the harness never takes on its own.
+> **Prime directive: never *actively* touch upstream.** No issues, PRs, comments, or reviews on `PrairieLearn/PrairieLearn`. Everything lands on the fork. A passive reference **link** to the upstream issue is fine (GitHub generally suppresses fork→parent cross-references). Sharing the result with maintainers is a separate, human-initiated step the harness never takes on its own.
 
 ---
 
@@ -29,8 +29,7 @@ Optimize for what the harness is uniquely good at: **empirical reproduction + be
 
 ## Part B — Never cross-post to upstream (the rules + the enforcement)
 
-- **Backtick every upstream reference.** Writing `PrairieLearn/PrairieLearn#1234`, `#1234` (when the cwd repo resolves to upstream), or pasting an upstream issue/PR **URL** makes GitHub post a cross-reference comment on their issue. Always wrap it in a code span — `` `PrairieLearn/PrairieLearn#1234` `` — or use plain words ("upstream issue 1234"). `closes #N` is fine **only** for the fork's own issue (same-repo link).
-- **Always reference the original upstream issue — visibly.** Both the fork issue and the PR carry a visible line identifying the source, e.g. `Upstream issue (reference, not cross-posted):` followed by `` `PrairieLearn/PrairieLearn#<N>` ``. Keep it backticked so it's visible but not auto-linked (no cross-reference on upstream); don't bury it in an HTML comment — a reader should see where the bug came from. A clickable backlink would notify upstream, so that's a human's call, never the harness's.
+- **Reference the original upstream issue with a visible, clickable link** in both the fork issue and the PR, e.g. `[PrairieLearn/PrairieLearn#1234](https://github.com/PrairieLearn/PrairieLearn/issues/1234)`. GitHub generally suppresses fork→parent cross-references, so reviewers get one-click context without spamming upstream (a stray passive backlink, if any, is acceptable). Don't bury the reference in an HTML comment. `closes #N` stays fork-internal (same-repo).
 - **Push only to the `fork` remote.** The worktree's `origin` points at upstream (it is branched from PL main). `share-journey.sh` adds a dedicated `fork` remote and pushes there; it never pushes to `origin`.
 - **Run `gh` with `-R <fork>`.** Without it, `gh` defaults to the cwd repo — upstream, from a PL worktree.
 - **Enforced, not just documented.** `.claude/hooks/guard-upstream-push.sh` (PreToolUse on Bash) hard-denies any `git push` to `origin`/`upstream`/an upstream URL and any `gh pr|issue` write that names upstream or omits `-R`. The fork-only path passes; the dangerous shapes are blocked.
@@ -40,6 +39,7 @@ Optimize for what the harness is uniquely good at: **empirical reproduction + be
 ## Part C — PrairieLearn conventions (speak their language)
 
 - **Default branch is `master`** (not `main`). Branch off a recent `master`; the fork PR targets the fork's `master`.
+- **Base the fix on CURRENT upstream master.** `spawn-journey` fetches `origin` and branches off `origin/master` (override with `--base <ref>`); `share-journey` syncs the fork's `master` to upstream at publish. So the PR is clean and the fix applies to what maintainers actually have. **Never base on a stale local checkout** — it causes merge conflicts and a fix that no longer matches the current file (the failure mode that produced a 50-commits-behind, conflicting PR).
 - **PR title: `<Verb> <effect>`, sentence case** — e.g. `Fix enrollment filtering queries`, `Add support for X`. (Upstream auto-labels: `Fix`/`correctly` → bug-fix.)
 - **PR body = two H1 sections + one checkbox** (their template): `# Description`, `# Testing`, and a mandatory **AI-assistance disclosure** checkbox. Link the fork issue with `closes #N`.
   - **Description:** summarize the change + rationale; **alternatives considered** with why-not; link the issue; screenshots/video for UI.
@@ -104,6 +104,7 @@ Two independent halves; **both** required before publishing.
 ## Part F — Make it legible without reading (screenshots, captions, diagrams)
 
 - **Lead with a before/after image when the bug is UI-representable** and a picture conveys it faster than words — so a reviewer grasps it before reading a line. Give **each image a one-line caption** (what's wrong / what's fixed). Host images on a **separate evidence ref** (not the fix branch) so the diff stays clean. This is conditional: when the change isn't visual (most backend/logic fixes), **don't force a screenshot** — the trace timeline and the regression test carry it.
+- **For a UI repro, drive a currently-accessible fixture.** Example-course access windows can be expired (an `allowAccess` `endDate` in the past) and full DB seeding is heavy, so a screenshot run may need a fixture that's live *now* — pick one whose window includes today, or adjust the window in the worktree (total license; revert before committing). If the visual costs too much to stage and the upstream issue already shows it (e.g. a reporter's video), lead with the regression test instead and reference that.
 - **Add a Mermaid diagram only when a flow / sequence / state is clearer as a picture than prose** — e.g. a cross-process interaction or a multi-step state change. GitHub renders fenced `mermaid` blocks; pick the fitting type (`flowchart`, `sequenceDiagram`, `stateDiagram`, …). Never decorative — if prose is clearer, use prose.
 
 ## Part G — Tear down after solving

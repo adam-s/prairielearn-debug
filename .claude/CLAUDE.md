@@ -4,7 +4,7 @@ Reproduce, trace, and fix one PrairieLearn issue/PR at a time. Clone PL into a g
 
 PL is a multi-process, multi-language system (Node/Express → Python zygote → grader/workspace hosts → Postgres/Redis/S3). Bugs hide *between* layers. The harness exists to make those seams observable.
 
-## Pipeline: PRE-FLIGHT → GATHER → SCAN → CLASSIFY → BUILD · (+CONTRIBUTE, opt-in)
+## Pipeline: PRE-FLIGHT → GATHER → SCAN → CLASSIFY → BUILD → REFLECT · (+CONTRIBUTE before REFLECT, opt-in)
 
 One journey, start to finish, no skipping. The **debug-issue** skill drives it; the rules file is the contract.
 
@@ -13,7 +13,8 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
 3. **SCAN** — write `scenario.ts`, inject tracing closest to the issue, `run-journey.sh` to reproduce.
 4. **CLASSIFY** — root cause from the sorted trace + screenshots + DB diff. Widen the trace field only if the narrow ring missed.
 5. **BUILD** — fix in the worktree, re-run with `--variant after-fix`, compare before/after.
-6. **CONTRIBUTE** *(opt-in — the **contribute** skill)* — prove it with PL's own tests + harness evidence, then publish an issue + PR **on your fork** (each referencing the original upstream issue, backticked — never cross-posted), and **tear down** after. Off by default; runs only on explicit go-ahead.
+6. **CONTRIBUTE** *(opt-in — the **contribute** skill)* — prove it with PL's own tests + harness evidence, then publish an issue + PR **on your fork** (each linking to the original upstream issue), and **tear down** after. Off by default; runs only on explicit go-ahead.
+7. **REFLECT** *(always — [rules/generalize.md](./rules/generalize.md))* — close every journey (real issues too) by asking what **generalized** instruction change would help a future blind agent; apply only what generalizes, adds no contradiction, and leaves the set leaner — else change nothing.
 
 **Gates:** don't SCAN until GATHER reproduces the setup; don't BUILD until SCAN reproduces the *bug* and CLASSIFY names the cause with evidence.
 
