@@ -46,6 +46,7 @@ Show the issue + PR bodies for review. After the user says go:
 1. `./scripts/inject-trace.sh --worktree <wt> --revert` — strip every trace line.
 2. Commit the fix + regression test on the journey branch. Message: title `<Verb> <effect>` (sentence case) + a short body + a `Co-Authored-By: Claude ...` trailer.
 3. `./scripts/share-journey.sh --issue N --title "<title>" --issue-body journeys/<id>/issue-body.md --pr-body journeys/<id>/pr-body.md` (preview with `--dry-run` first) — forks if needed → enables Issues → pushes to `fork` → files the fork issue → opens the fork-internal PR.
+4. Confirm the fork PR is **MERGEABLE/CLEAN** (`gh pr view <n> -R <fork> --json mergeable,mergeStateStatus`) — a CONFLICTING or behind PR means the branch wasn't on current `origin/master`; rebase there, force-push, and `gh repo sync` the fork.
 
 ### 6. TEAR DOWN — always clean up after solving
 `./scripts/cleanup.sh --issue N --keep-artifacts` — stop the warm stack and remove the worktree (the fork issue, PR, and branch stay on GitHub; artifacts are retained). Always run this when the journey ends, whether or not it was published — don't leave stacks/worktrees running.
