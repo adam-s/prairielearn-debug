@@ -21,7 +21,7 @@ Read the issue. Form a hypothesis. Write `journeys/<id>/reproduction.md`: proble
 
 ## 2. GATHER — make the environment reproduce the setup
 
-`./scripts/spawn-journey.sh --issue N` creates the worktree + journey templates. Edit `setup.sh` to seed the exact broken state (course, users, assessment). Keep it idempotent — it runs fresh every time. Confirm the worktree branch: `git -C <worktree> status`.
+`./scripts/spawn-journey.sh --issue N` creates the worktree + journey templates — for a real issue, based on current `origin/master` (spawn-journey fetches first), so you reproduce what users actually have; the tune eval pins the case's own commit instead. Edit `setup.sh` to seed the exact broken state (course, users, assessment). Keep it idempotent — it runs fresh every time. Confirm the worktree branch: `git -C <worktree> status`.
 
 **You have total license inside the worktree.** If the app won't build or boot, change whatever it takes there — patch the `Dockerfile`, pin/add dependencies, fix or skip a broken migration, adjust config, add a shim, disable a check that blocks startup. Getting it running is part of GATHER; editing PL's own code to do so is expected, not a workaround. (The boundary still holds: edits live in the worktree, never in `$PL_MAIN`.)
 
