@@ -31,6 +31,12 @@ else
 fi
 [[ -n "$cmd" ]] || { echo '{}'; exit 0; }
 
+# Command DETECTION runs on a quote-stripped copy so a trigger string that appears
+# only inside a quoted argument (e.g. a `grep "gh pr create"` pattern, or an echo)
+# does not false-positive as an actual invocation. Upstream-SLUG checks below still
+# scan the full command, so a real upstream target is never missed (over-block-safe).
+scan="$(printf '%s' "$cmd" | sed -e 's/"[^"]*"//g' -e "s/'[^']*'//g")"
+
 deny() {
   cat <<EOF
 {
@@ -45,27 +51,27 @@ EOF
 }
 
 # --- gh issue/pr WRITE subcommands ----------------------------------------
-if printf '%s' "$cmd" | grep -Eq 'gh[[:space:]]+(pr|issue)[[:space:]]+(create|comment|edit|close|reopen|merge|review|ready|lock|unlock|delete|develop|transfer|pin|unpin)'; then
+if printf '%s' "$scan" | grep -Eq 'gh[[:space:]]+(pr|issue)[[:space:]]+(create|comment|edit|close|reopen|merge|review|ready|lock|unlock|delete|develop|transfer|pin|unpin)'; then
   if printf '%s' "$cmd" | grep -q "$UPSTREAM_RE"; then
     deny "this gh command targets upstream ($UPSTREAM_RE)."
   fi
-  if ! printf '%s' "$cmd" | grep -Eq '(-R|--repo)[[:space:]]'; then
+  if ! printf '%s' "$scan" | grep -Eq '(-R|--repo)[[:space:]]'; then
     deny "this gh write command has no explicit '-R <repo>', so it defaults to the current repo — which for a PL worktree is upstream."
   fi
 fi
 
 # --- git push -------------------------------------------------------------
-if printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-[^[:space:]]+|[[:space:]]+-C[[:space:]]+[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)'; then
+if printf '%s' "$scan" | grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-[^[:space:]]+|[[:space:]]+-C[[:space:]]+[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)'; then
   # 1. explicit upstream slug/URL anywhere in the command
   if printf '%s' "$cmd" | grep -q "$UPSTREAM_RE"; then
     deny "git push references upstream ($UPSTREAM_RE)."
   fi
   # 2. resolve the repo directory: `git -C <dir>`, else a leading `cd <dir>`, else the hook cwd
-  dir="$(printf '%s' "$cmd" | awk '{for(i=1;i<=NF;i++) if($i=="-C"){print $(i+1); exit}}')"
-  [[ -n "$dir" ]] || dir="$(printf '%s' "$cmd" | awk '{if($1=="cd"){print $2; exit}}')"
+  dir="$(printf '%s' "$scan" | awk '{for(i=1;i<=NF;i++) if($i=="-C"){print $(i+1); exit}}')"
+  [[ -n "$dir" ]] || dir="$(printf '%s' "$scan" | awk '{if($1=="cd"){print $2; exit}}')"
   [[ -n "$dir" ]] || dir="$PWD"
   # 3. resolve the remote: first non-flag token after `push`; a bare push -> origin
-  remote="$(printf '%s' "$cmd" | awk '{for(i=1;i<=NF;i++) if($i=="push"){for(j=i+1;j<=NF;j++){if($j ~ /^-/) continue; print $j; exit}}}')"
+  remote="$(printf '%s' "$scan" | awk '{for(i=1;i<=NF;i++) if($i=="push"){for(j=i+1;j<=NF;j++){if($j ~ /^-/) continue; print $j; exit}}}')"
   remote="${remote:-origin}"
   # 4. deny only when the named remote RESOLVES to the upstream URL
   url="$(git -C "$dir" remote get-url "$remote" 2>/dev/null || true)"
