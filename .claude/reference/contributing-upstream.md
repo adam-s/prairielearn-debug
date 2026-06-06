@@ -141,6 +141,7 @@ A bug that touches an external service is **in scope** — reproduce it by **emu
 - **AI / LLM** (AI grading, AI question generation): route PL's model call through a **proxy** to an available endpoint (e.g. a Modal-hosted model using on-hand credits) or a **deterministic mock** returning canned responses keyed to the input. The bug is usually in PL's *handling* of the response, not the model — a mock often suffices and is fully reproducible.
 - **AWS (SQS / Lambda / S3 / …)**: emulate with **localstack** or PL's dev-mode local path, or stub the client. (S3 already runs locally via s3rver.)
 - **Any external**: build the smallest fake that triggers the bug; **record what you faked** in the PR so a maintainer can map it to the real service.
+- **Engine/library-specific behavior** (a browser-version regression, a dependency quirk, a spec edge): a **web search** (WebSearch/WebFetch — available) for the exact symptom + version often pinpoints the cause and any known fix/workaround. Occasional, not routine — then still reproduce in the harness (Playwright drives Chromium/Firefox/WebKit channels).
 
 Only exclude a bug when the external's *own* behavior is the defect and can't be faithfully emulated. A missing external is a harness problem to solve, not a reason to skip — get creative.
 
