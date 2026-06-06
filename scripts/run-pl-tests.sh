@@ -87,9 +87,26 @@ for p in "${PATHS[@]}"; do
   esac
 done
 
+# PL's e2e suite (*.spec.ts) boots a PL server in-process inside the container, so
+# Playwright launches the browser there too — but the baked image ships no browser.
+# Install Chromium + its runtime libs once, idempotently, before the first e2e run.
+# (Lost on container recreate; cheap to re-run. Bake into build-image.sh to persist.)
+ensure_e2e_browser() {
+  docker exec "$CONTAINER" sh -lc 'ls /root/.cache/ms-playwright/chromium_headless_shell-*/chrome-linux/headless_shell >/dev/null 2>&1' && {
+    docker exec "$CONTAINER" sh -lc 'B=$(ls /root/.cache/ms-playwright/chromium_headless_shell-*/chrome-linux/headless_shell|head -1); ! ldd "$B" 2>/dev/null|grep -q "not found"' && return 0
+  }
+  echo "── ensuring in-container Playwright browser (one-time)…"
+  # OS deps (Amazon Linux 2023 → dnf; fall back to playwright install-deps elsewhere).
+  docker exec -u 0 "$CONTAINER" sh -lc 'command -v dnf >/dev/null && dnf install -y -q \
+    atk at-spi2-atk at-spi2-core libXcomposite libXdamage libXfixes libXrandr libXtst \
+    libXScrnSaver mesa-libgbm alsa-lib nss nspr cups-libs libdrm libxkbcommon pango cairo \
+    >/dev/null 2>&1 || true'
+  docker exec "$CONTAINER" sh -lc 'cd /PrairieLearn/apps/prairielearn && (pnpm exec playwright install chromium || npx playwright install chromium)' >/dev/null 2>&1 || true
+}
+
 rc=0
 [[ ${#JS[@]}  -gt 0 ]] && { run_in_container "." "vitest run ${JS[*]}"                       || rc=1; }
-[[ ${#E2E[@]} -gt 0 ]] && { run_in_container "apps/prairielearn" "playwright test ${E2E[*]}" || rc=1; }
+[[ ${#E2E[@]} -gt 0 ]] && { ensure_e2e_browser; run_in_container "apps/prairielearn" "playwright test ${E2E[*]}" || rc=1; }
 [[ ${#PY[@]}  -gt 0 ]] && { run_in_container "." "uv run pytest ${PY[*]}"                     || rc=1; }
 
 echo ""

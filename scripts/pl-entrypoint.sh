@@ -31,7 +31,10 @@ fi
 if [ -n "${PL_REBUILD_PACKAGES:-}" ]; then
   for p in $PL_REBUILD_PACKAGES; do
     echo "[pl-entrypoint] rebuilding packages/$p from mounted source…"
-    ( cd "/PrairieLearn/packages/$p" && yarn build ) || echo "[pl-entrypoint] packages/$p build FAILED"
+    # PL uses pnpm (corepack); fall back to yarn/npm for older checkouts.
+    ( cd "/PrairieLearn/packages/$p" && \
+      { pnpm run build || yarn build || npm run build; } ) \
+      || echo "[pl-entrypoint] packages/$p build FAILED"
   done
 fi
 

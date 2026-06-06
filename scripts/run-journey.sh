@@ -99,15 +99,22 @@ elif [[ -n "$PL_SHA" && "$IMG_SHA" != "$PL_SHA" ]]; then
 fi
 
 # 2. ensure the stack is UP (warm — don't down/up per run), and recreate it if it's
-#    running from a now-stale image (e.g. after a commit-mismatch rebuild).
+#    running from a now-stale image (e.g. after a commit-mismatch rebuild) OR if the
+#    requested --package set differs from what the running container booted with (the
+#    mount + entrypoint rebuild only take effect on (re)creation, so otherwise a fix in
+#    a mounted package would silently no-op against the already-warm container).
 cd "$HARNESS_DIR"
 WANT_IMG="$(docker image inspect pl-debug:base --format '{{.Id}}' 2>/dev/null || true)"
 HAVE_IMG="$(docker inspect "$CONTAINER" --format '{{.Image}}' 2>/dev/null || true)"
+HAVE_PKGS="$(docker inspect "$CONTAINER" --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null | sed -n 's/^PL_REBUILD_PACKAGES=//p')"
 if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
   echo "booting warm stack (first run)…"
   docker compose up -d
 elif [[ -n "$WANT_IMG" && "$HAVE_IMG" != "$WANT_IMG" ]]; then
   echo "warm container is from a stale image — recreating…"
+  docker compose up -d --force-recreate
+elif [[ "${PL_REBUILD_PACKAGES:-}" != "$HAVE_PKGS" ]]; then
+  echo "package set changed ('$HAVE_PKGS' → '${PL_REBUILD_PACKAGES:-}') — recreating to (re)mount + rebuild…"
   docker compose up -d --force-recreate
 fi
 
