@@ -34,7 +34,11 @@ Run [debug-issue](../debug-issue/SKILL.md) end-to-end (PRE-FLIGHT → GATHER →
 - **GATE:** regression test goes red→green, neighbors stay green, red-team clean. No publish otherwise.
 
 ### 4. PACKAGE — the issue + PR bodies
-Fill `templates/issue-body.md` → `journeys/<id>/issue-body.md` and `templates/pr-body.md` → `journeys/<id>/pr-body.md` from `fix-summary.md`, in PL's language (sentence case, PL vocabulary, terse bullets). For a visual change, host the before/after screenshots on a **separate evidence ref** (so the fix branch's diff stays clean) and embed their raw URLs. Disclose AI assistance honestly in the PR's mandatory checkbox.
+Fill `templates/issue-body.md` → `journeys/<id>/issue-body.md` and `templates/pr-body.md` → `journeys/<id>/pr-body.md` from `fix-summary.md`, in PL's language (sentence case, PL vocabulary, terse bullets).
+- **Reference the original upstream issue** in both bodies — visible but **backticked** (e.g. `` `PrairieLearn/PrairieLearn#<N>` ``), so it identifies the source without cross-posting.
+- **If the bug is UI-representable**, lead the PR with **before/after screenshots, each captioned**, so a reviewer sees it without reading — host them on a **separate evidence ref** (keep the fix diff clean). Skip screenshots when the change isn't visual.
+- **Add a Mermaid diagram only when** a flow/sequence is clearer as a picture than prose.
+- Disclose AI assistance honestly in the PR's mandatory checkbox.
 
 ### 5. SHARE — fork-only, on explicit go-ahead
 Show the issue + PR bodies for review. After the user says go:
@@ -42,7 +46,8 @@ Show the issue + PR bodies for review. After the user says go:
 2. Commit the fix + regression test on the journey branch. Message: title `<Verb> <effect>` (sentence case) + a short body + a `Co-Authored-By: Claude ...` trailer.
 3. `./scripts/share-journey.sh --issue N --title "<title>" --issue-body journeys/<id>/issue-body.md --pr-body journeys/<id>/pr-body.md` (preview with `--dry-run` first) — forks if needed → enables Issues → pushes to `fork` → files the fork issue → opens the fork-internal PR.
 
-Then `./scripts/cleanup.sh --issue N --keep-artifacts` — keep the evidence; the branch stays on the fork.
+### 6. TEAR DOWN — always clean up after solving
+`./scripts/cleanup.sh --issue N --keep-artifacts` — stop the warm stack and remove the worktree (the fork issue, PR, and branch stay on GitHub; artifacts are retained). Always run this when the journey ends, whether or not it was published — don't leave stacks/worktrees running.
 
 ## Don't
 - Don't open a PR against upstream, or comment on an upstream issue, ever.

@@ -30,6 +30,7 @@ Optimize for what the harness is uniquely good at: **empirical reproduction + be
 ## Part B — Never cross-post to upstream (the rules + the enforcement)
 
 - **Backtick every upstream reference.** Writing `PrairieLearn/PrairieLearn#1234`, `#1234` (when the cwd repo resolves to upstream), or pasting an upstream issue/PR **URL** makes GitHub post a cross-reference comment on their issue. Always wrap it in a code span — `` `PrairieLearn/PrairieLearn#1234` `` — or use plain words ("upstream issue 1234"). `closes #N` is fine **only** for the fork's own issue (same-repo link).
+- **Always reference the original upstream issue — visibly.** Both the fork issue and the PR carry a visible line identifying the source, e.g. `Upstream issue (reference, not cross-posted):` followed by `` `PrairieLearn/PrairieLearn#<N>` ``. Keep it backticked so it's visible but not auto-linked (no cross-reference on upstream); don't bury it in an HTML comment — a reader should see where the bug came from. A clickable backlink would notify upstream, so that's a human's call, never the harness's.
 - **Push only to the `fork` remote.** The worktree's `origin` points at upstream (it is branched from PL main). `share-journey.sh` adds a dedicated `fork` remote and pushes there; it never pushes to `origin`.
 - **Run `gh` with `-R <fork>`.** Without it, `gh` defaults to the cwd repo — upstream, from a PL worktree.
 - **Enforced, not just documented.** `.claude/hooks/guard-upstream-push.sh` (PreToolUse on Bash) hard-denies any `git push` to `origin`/`upstream`/an upstream URL and any `gh pr|issue` write that names upstream or omits `-R`. The fork-only path passes; the dangerous shapes are blocked.
@@ -97,6 +98,17 @@ Two independent halves; **both** required before publishing.
 - People: **instructor**, **student**, **administrator** (course roles: None / Previewer / Viewer / Editor / Owner).
 
 **Tone:** terse, checklist-driven, imperative; courteous but precise; lead with reproduction + evidence, not narrative. Bullets over paragraphs. Sentence case for titles, buttons, and the PR title.
+
+---
+
+## Part F — Make it legible without reading (screenshots, captions, diagrams)
+
+- **Lead with a before/after image when the bug is UI-representable** and a picture conveys it faster than words — so a reviewer grasps it before reading a line. Give **each image a one-line caption** (what's wrong / what's fixed). Host images on a **separate evidence ref** (not the fix branch) so the diff stays clean. This is conditional: when the change isn't visual (most backend/logic fixes), **don't force a screenshot** — the trace timeline and the regression test carry it.
+- **Add a Mermaid diagram only when a flow / sequence / state is clearer as a picture than prose** — e.g. a cross-process interaction or a multi-step state change. GitHub renders fenced `mermaid` blocks; pick the fitting type (`flowchart`, `sequenceDiagram`, `stateDiagram`, …). Never decorative — if prose is clearer, use prose.
+
+## Part G — Tear down after solving
+
+When the journey is done — published, or stopped — **always clean up**: `./scripts/cleanup.sh --issue N --keep-artifacts` stops the warm stack and removes the worktree (the branch + issue + PR stay on the fork; artifacts are retained). Don't leave stacks or worktrees running between journeys. One journey at a time.
 
 ---
 

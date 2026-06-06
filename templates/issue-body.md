@@ -1,11 +1,12 @@
 <!--
 Issue body for the FORK's tracker (a fix-proposal record). Mirrors PrairieLearn's
-bug-report form: a terse "Details" block with reproduction steps + a PrairieLearn
-URL. Reference any upstream issue ONLY as a backticked code span so GitHub does
-NOT cross-post to it, e.g.  `PrairieLearn/PrairieLearn#1234`  (never a live #/URL).
+bug-report form. Reference the upstream issue VISIBLY but BACKTICKED so GitHub
+creates no cross-reference on it (it identifies the source without notifying upstream).
 Fill every <...>, then delete this comment.
 -->
 ### Details
+
+**Upstream issue (reference, not cross-posted):** `PrairieLearn/PrairieLearn#<N>`
 
 **Summary:** <one sentence in PL terms — course / course instance / assessment / assessment instance / question / variant / submission / element / rubric / …>
 
@@ -23,5 +24,3 @@ Fill every <...>, then delete this comment.
 **Actual:** <the failure that happens>
 
 **Environment:** <branch/commit reproduced on · persona: student / instructor / administrator · browser, if a UI bug>
-
-<!-- Mirrors upstream `PrairieLearn/PrairieLearn#<N>` (backticked — no cross-post). -->
