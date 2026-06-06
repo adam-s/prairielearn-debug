@@ -33,7 +33,7 @@ Reproduce at the **smallest layer that shows the bug**. If the bug lives in a pu
 
 Reproduction must be **empirical**: actually run the code with injected ring-0 trace logs and read the timeline; for any rendered/UI surface, capture a screenshot of the broken state. Reading the source and asserting the bug is a hypothesis, not a reproduction. If the stack won't run (boot blockers, missing deps), fix the harness so it does — that is the work, not a reason to fall back to static reasoning.
 
-**GATE:** the run produced evidence — a trace line and/or a screenshot — that *shows* the reported failure. If it passes, the repro is wrong — re-read the issue. Don't proceed on a green that should be red, or on reasoning without a run.
+**GATE:** the run produced evidence — a trace line and/or a screenshot — that *shows* the reported failure. If it doesn't reproduce: for a real issue on current master it may be **already fixed** (verify at a pre-fix commit, then take the resolved path) — otherwise the repro is wrong, re-read the issue. Don't proceed on a green that should be red, or on reasoning without a run.
 
 ## 4. CLASSIFY — root cause from the timeline
 

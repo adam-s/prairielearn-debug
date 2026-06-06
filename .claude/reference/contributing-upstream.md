@@ -122,6 +122,16 @@ Most candidates have no PR. When one **does** have an open, unmerged upstream PR
 
 This is the `tune` eval's blind-solve-then-judge, applied to a live open PR instead of a merged one.
 
+## Part I — Already resolved? Prove it, then file a close-suggestion
+
+A candidate may **not reproduce on current master** — it was fixed in the meantime (we base on current master, so this is common). Don't silently drop it; that's useful information. **Prove the resolution** empirically, then file a fork issue as a *close-suggestion* (the user decides whether to relay it upstream):
+
+- **Non-reproduction:** run the issue's exact repro on current master in the harness → the bug does not occur. Capture render-gated evidence (screenshot / trace) with the same rigor as a real repro.
+- **Behavior test, red-across-commits → green:** write a test (PL idiom) asserting the now-correct behavior; show it **passes on current master** and **fails at a pre-fix commit** (`spawn-journey --base <old-sha>`), proving the bug existed and is now gone.
+- **The resolving change (if findable):** `git log` / blame the suspect path between the issue's date and now to name the commit/PR that fixed it.
+
+File it with `share-journey.sh --stage issue` (no PR), title *"Appears resolved on master: <original title>"*, body = clickable upstream reference + repro + the proof above. **Serious proof only** — a hunch is not proof; if you can neither reproduce it nor prove resolution, drop the candidate.
+
 ---
 
 Templates: [`templates/issue-body.md`](../../templates/issue-body.md) (mirrors PL's bug form) and [`templates/pr-body.md`](../../templates/pr-body.md) (mirrors PL's PR template + our evidence). Tools: [`scripts/share-journey.sh`](../../scripts/share-journey.sh) (fork-only publish) and [`scripts/run-pl-tests.sh`](../../scripts/run-pl-tests.sh) (PL's tests in-container).

@@ -23,7 +23,7 @@ Invoke: `/contribute` (discover a candidate) · `/contribute 14640` (you already
 Run the funnel in the reference doc: pull open issues by **keyword** (PL has no `bug` label); **prefer no open PR**, but an open-PR bug is an allowed **blind double-up** (Part H — solve blind, then judge ours vs theirs); skip only merged-fix issues. Score harness-fit (reproducibility · localization · fix-size · observability · still-valid), shortlist 2–3 (any difficulty — harder is welcome), recommend one. Present the shortlist; let the user choose.
 
 ### 1. SPIKE — de-risk before committing
-A quick PRE-FLIGHT + the **fastest** reproduction available (a slice, or a short journey) to confirm the bug **actually reproduces** in our stack. If it doesn't, drop it and try the next shortlist entry. Never file an issue for a bug you haven't reproduced empirically.
+A quick PRE-FLIGHT + the **fastest** reproduction available (a slice, or a short journey) to confirm the bug **actually reproduces** in our stack. If it doesn't reproduce on current master it may be **already fixed** → switch to the **already-resolved path** ([reference Part I](../../reference/contributing-upstream.md)): prove it empirically and file a fork "appears resolved" close-suggestion issue (no PR). Only truly drop a candidate if you can neither reproduce it nor prove resolution. Never file a fix for a bug you haven't reproduced empirically.
 
 ### 2. FIX — the debug-issue journey
 Run [debug-issue](../debug-issue/SKILL.md) end-to-end (PRE-FLIGHT → GATHER → SCAN → CLASSIFY → BUILD) on the chosen bug. Output: the fix in the worktree + `fix-summary.md` with before/after evidence (trace timeline and/or before/after screenshots).
