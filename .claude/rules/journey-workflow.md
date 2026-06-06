@@ -4,7 +4,7 @@ description: PRE-FLIGHT → GATHER → SCAN → CLASSIFY → BUILD contract for 
 
 # Journey Workflow — the five-phase contract
 
-Each issue/PR is one journey. Five phases, in order, with a gate between each. The **debug-issue** skill drives this; this file is the contract it follows. No skipping — each gate prevents a specific failure.
+Each issue/PR is one journey. Five phases, in order, with a gate between each — plus an **opt-in sixth, CONTRIBUTE**, when the user wants to publish the fix. The **debug-issue** skill drives the five; the **contribute** skill adds the sixth. This file is the contract they follow. No skipping — each gate prevents a specific failure.
 
 Journey id is `issue-N` or `pr-N`. Canonical paths:
 - Journey dir: `journeys/<id>/`
@@ -49,6 +49,16 @@ Edit **only** in the worktree — the write-guard hook blocks PL main. Make the 
 
 **GATE:** *empirical* before/after evidence at the reproduction layer — the same trace re-run, plus an image diff for any visual bug — shows the failure is gone, neighbors still pass, and nothing regressed. No before/after run, no fix.
 
+## 6. CONTRIBUTE — publish to the fork *(opt-in; only when the user asks)*
+
+Most journeys stop at BUILD with `fix-summary.md`. To **propose** the fix, the **contribute** skill drives this phase — full contract in [reference/contributing-upstream.md](../reference/contributing-upstream.md). It is **fork-only** (never upstream; `guard-upstream-push.sh` enforces it) and demands the dual-test proof:
+
+- **Their tests.** Add a regression test in PL's idiom; run it **red on the base branch, green with the fix**, plus the changed module's **neighbors** — `./scripts/run-pl-tests.sh --issue N <path>` (warm container).
+- **Our evidence.** The journey's before/after — trace timeline and/or before/after screenshots.
+- **Publish.** Revert trace injection, commit (title `<Verb> <effect>`, `Co-Authored-By: Claude` trailer), then `./scripts/share-journey.sh` forks → files the issue → pushes → opens the fork-internal PR from `templates/{issue-body,pr-body}.md`. Reference any upstream issue only **backticked** (no cross-post).
+
+**GATE:** regression test red→green + neighbors green + red-team clean + **explicit user go-ahead**. No publish otherwise — and never to upstream.
+
 ---
 
 ## Why the gates
@@ -58,5 +68,6 @@ Edit **only** in the worktree — the write-guard hook blocks PL main. Make the 
 - SCAN gate → no scenario that passes on luck.
 - CLASSIFY gate → no fixing the wrong thing.
 - BUILD gate → no blind fix that regresses.
+- CONTRIBUTE gate → no half-proven or upstream-touching publish.
 
-One journey at a time, fully understood, then `cleanup.sh --issue N`.
+One journey at a time, fully understood, then `cleanup.sh --issue N`. To propose the fix, the **contribute** skill takes it from BUILD to a fork-only issue + PR — never upstream.

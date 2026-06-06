@@ -17,7 +17,7 @@ Get one **sortable, correlated timeline** across Node, SQL, the TS⇄Python code
    - TS: `import { trace } from './pldebug-trace'; trace('freeform:grade', 'enter', () => ({ qid }), 0);`
    - Python: `from pldebug_trace import trace, span; trace('zygote:call', 'recv', {'file': file}, ring=0, corr=call_id)`
    - Put one at entry, one at each branch/return, one before the suspect await/call.
-4. **Reproduce.** `./scripts/run-journey.sh --issue N --ring 0` → `/tmp/prairielearn-debug/<id>/logs/trace.log`.
+4. **Reproduce.** `./scripts/run-journey.sh --issue N --ring 0` → `/tmp/prairielearn-debug/<id>/logs/trace.log` (a `--variant after-fix` run writes `trace-after-fix.log` — compare it against the baseline `trace.log`).
 5. **Read the timeline.**
    - `sort <trace.log> | less` — true cross-process order (timestamp is the first token).
    - `tsx packages/dev-tools/src/trace-reader.ts <trace.log> --corr <id>` — one request across layers + the slowest gaps (the stall).

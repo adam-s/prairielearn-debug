@@ -31,7 +31,7 @@ A single "submit answer" click crosses **all** of these. The bug is often *betwe
 
 Goal: **every layer writes one line per significant event, prefixed with an ISO-8601 millisecond timestamp and a correlation ID, all converging on one tailable file** so `sort` produces a true cross-process timeline. Pattern borrowed from `waypoint/plugin3/packages/debug` (single dated file, ISO timestamp as first token).
 
-Target log: `/tmp/prairielearn-debug/issue-N/logs/trace-YYYY-MM-DD.log`
+Target log: `/tmp/prairielearn-debug/issue-N/logs/trace.log` (a `--variant` run writes `trace-<variant>.log`, e.g. `trace-after-fix.log`)
 
 ### A1. TypeScript / Node — the Winston seam (primary)
 `packages/logger/src/index.ts` exports a single Winston `logger` (Console only) plus `addFileLogging({ filename, level })`, which adds a **File transport with `format.timestamp()` + `format.json()`** already wired. This is the cleanest injection point — every `logger.info/verbose/error` call in the app (hundreds of them) flows through it.
@@ -40,7 +40,7 @@ Target log: `/tmp/prairielearn-debug/issue-N/logs/trace-YYYY-MM-DD.log`
 - **Bump verbosity:** the Console transport is `level: 'info'`; the file transport can be `debug`/`verbose` to capture far more without touching call sites.
 
 ### A2. TypeScript — the `debug` npm module
-Hot paths already use `import debugfn from 'debug'` (e.g. `code-caller-native.ts`, `assessment.ts`). Enable with env `DEBUG=prairielearn:*` on the app container. Zero code change, surfaces the internal state-machine transitions of the code-caller.
+Hot paths already use `import debugfn from 'debug'` (e.g. `code-caller-native.ts`, `assessment.ts`). Enable by setting `PL_DEBUG=prairielearn:*` on the host (docker-compose maps it to the container's `DEBUG`). Zero code change, surfaces the internal state-machine transitions of the code-caller.
 
 ### A3. SQL — the Postgres pool seam
 `packages/postgres/src/pool.ts` → `PostgresPool.queryAsync()` is the choke point every query passes through (`queryRow`, `queryRows`, `execute`, etc. all call it). Wrap it to log `{ sql_id, duration_ms, rowCount }` with a timestamp. This is also where to port waypoint's **QueryTracker** (N+1 detection, slow-query flagging) — same "patch the one prepare/query function" idea.
@@ -123,7 +123,7 @@ Some bugs are pure backend — hit routes with `request` context (Playwright's A
 
 ## Part D — Process Control (Docker)
 
-PL's own `docker-compose.yml` runs a single `pl` service mounting source, with Postgres/Redis/S3 started via `make start-support`. The harness instead runs each as its own compose service (Postgres pgvector, Redis, s3rver, app) so we control them independently and mount the **worktree** as the code volume — letting us edit code and restart just the app. App port is **3000** inside PL (harness maps to 3001). `make dev` gives nodemon hot-reload; for injected logging changes a container restart is the reliable path.
+The harness runs a **single `pl` service** (`docker-compose.yml`) from the once-built `pl-debug:base` image, with Postgres/Redis/S3 started inside it via PL's own `make start-support` (the supported boot path — see [boot-and-state.md](./boot-and-state.md)). We mount the **worktree's** `apps/prairielearn/{src,python,elements}` over the baked image, so the app runs *our* code with nodemon hot-reload while `node_modules` stays baked. App port is **3000 inside the container**, published to host **127.0.0.1:3010** (IPv4-bound to avoid the IPv6-localhost collision). For injected logging changes hot-reload usually suffices; a container restart is the reliable fallback.
 
 ---
 

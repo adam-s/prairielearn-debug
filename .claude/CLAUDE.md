@@ -4,7 +4,7 @@ Reproduce, trace, and fix one PrairieLearn issue/PR at a time. Clone PL into a g
 
 PL is a multi-process, multi-language system (Node/Express → Python zygote → grader/workspace hosts → Postgres/Redis/S3). Bugs hide *between* layers. The harness exists to make those seams observable.
 
-## Pipeline: PRE-FLIGHT → GATHER → SCAN → CLASSIFY → BUILD
+## Pipeline: PRE-FLIGHT → GATHER → SCAN → CLASSIFY → BUILD · (+CONTRIBUTE, opt-in)
 
 One journey, start to finish, no skipping. The **debug-issue** skill drives it; the rules file is the contract.
 
@@ -13,6 +13,7 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
 3. **SCAN** — write `scenario.ts`, inject tracing closest to the issue, `run-journey.sh` to reproduce.
 4. **CLASSIFY** — root cause from the sorted trace + screenshots + DB diff. Widen the trace field only if the narrow ring missed.
 5. **BUILD** — fix in the worktree, re-run with `--variant after-fix`, compare before/after.
+6. **CONTRIBUTE** *(opt-in — the **contribute** skill)* — prove it with PL's own tests + harness evidence, then publish an issue + PR **on your fork** (never upstream). Off by default; runs only on explicit go-ahead.
 
 **Gates:** don't SCAN until GATHER reproduces the setup; don't BUILD until SCAN reproduces the *bug* and CLASSIFY names the cause with evidence.
 
@@ -35,36 +36,42 @@ One journey, start to finish, no skipping. The **debug-issue** skill drives it; 
 ```text
 .claude/
   CLAUDE.md            (this — orientation + invariants)
-  settings.json        (hooks: write-guard, cleanup-on-stop)
-  hooks/               (guard-worktree-writes, track-pid, cleanup-on-stop)
+  settings.json        (hooks: write-guard, upstream-push-guard, cleanup-on-stop)
+  hooks/               (guard-worktree-writes, guard-upstream-push, track-pid, cleanup-on-stop)
   reference/
     architecture-patterns.md (how PL flows: request/question/grading/sync — WHAT you're tracing)
     control-surfaces.md     (every trace seam + Playwright surface — WHERE to inject)
     boot-and-state.md       (boot PL once + warm + golden-template reset — HOW to run it)
+    contributing-upstream.md (discover → fix → fork-only issue+PR; PL conventions — the CONTRIBUTE contract)
   rules/               (journey-workflow, worktree-boundaries, generalize)
-  skills/              (debug-issue, slice, trace, journey-run, red-team)
+  skills/              (debug-issue, contribute, slice, trace, journey-run, red-team, tune)
 scripts/
   build-image.sh       (build pl-debug image our way — overrides PL's Dockerfile in our space)
-  spawn-journey.sh     (issue/PR → worktree + journey templates)
-  inject-trace.sh      (install trace spine; --wide for whole-layer; --revert)
-  run-journey.sh       (warm boot + golden reset + host Playwright + capture; --variant, --ring N, --teardown)
-  db-reset.sh          (golden-template state reset, ~14s) · pl-entrypoint.sh (boot override: named DB)
+  spawn-journey.sh     (issue/PR → worktree + journey templates; --local)
+  inject-trace.sh      (install trace spine; --seam for TS⇄Python; --wide for whole-layer; --revert)
+  run-journey.sh       (warm boot + golden reset + host Playwright + capture; --variant, --ring N, --package, --teardown)
+  run-pl-tests.sh      (run PL's OWN vitest/pytest in the warm container — the maintainer-trusted test half)
+  share-journey.sh     (CONTRIBUTE: fork-only push + issue + PR; never upstream)
+  db-reset.sh          (golden reset, ~14s) · pl-entrypoint.sh · load-course.sh · slice-run.sh · seam-patch.py
   cleanup.sh           (down + worktree remove + artifacts)
 packages/
   debug/               (@pldebug/trace — TS + Python trace spine)
   dev-tools/           (Playwright journey helpers + trace-reader)
-docker-compose.yml     (postgres, redis, s3, app built from the worktree)
-templates/             (journey scaffolding: setup.sh, scenario.ts)
-journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, scenario.ts)
+docker-compose.yml     (single warm `pl` service; worktree source mounted over the baked image)
+templates/             (journey scaffolding: setup.sh, scenario.ts, slice-probe.*; contribute: issue-body.md, pr-body.md)
+evals/                 (tuning cases + bin/ — drives the tune skill; the instructions are the product)
+journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, scenario.ts; contribute: issue-body.md, pr-body.md)
 ```
 
 ## Skills
 
 - **debug-issue** — the full-journey orchestrator (`/debug-issue N`).
+- **contribute** — opt-in, **fork-only**: discover a no-PR bug, fix it, and publish an issue + PR on your fork (never upstream) with dual-test proof. Wraps debug-issue (`/contribute`). See [reference/contributing-upstream.md](./reference/contributing-upstream.md).
 - **slice** — isolate a function/module and exercise it with instrumented inputs/intermediates/outputs; the fastest empirical (inner) loop.
 - **trace** — concentric timestamped logging; the core debugging loop.
 - **journey-run** — Playwright: personas, render-gating, before/after screenshots.
 - **red-team** — adversarial bug-hunt of a diff/PR before you trust a fix.
+- **tune** — eval-driven instruction-tuning iteration on the harness itself (the instructions are the product).
 
 ## Commands
 
@@ -74,6 +81,11 @@ journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, sc
 ./scripts/inject-trace.sh  --worktree <wt>        # spine; --seam wires the TS⇄Python boundary; --wide for ring 2
 ./scripts/run-journey.sh   --issue 12345          # warm; --variant after-fix | --ring 1 | --teardown
 ./scripts/cleanup.sh       --issue 12345          # --keep-artifacts
+
+# Contribute flow (opt-in, fork-only — see the contribute skill):
+./scripts/run-pl-tests.sh  --issue 12345 <test-path>   # PL's own vitest/pytest in the warm container
+./scripts/share-journey.sh --issue 12345 --title "Fix …" \
+    --issue-body journeys/issue-12345/issue-body.md --pr-body journeys/issue-12345/pr-body.md   # --dry-run first
 ```
 
 ## Don't
@@ -82,7 +94,8 @@ journeys/<id>/         (per-journey: journey.json, reproduction.md, setup.sh, sc
 - Don't parallelize journeys or skip health checks. *Do* keep the stack warm and reset state from the golden template between runs — don't cold `down`/`up` each time.
 - Don't trace the whole app first — go ring 0 outward.
 - Don't trust a passing scenario as a repro until it has actually shown the reported failure.
-- Don't create, finish, or post a GitHub PR/issue without the user's explicit go-ahead. Produce the human-readable fix summary; stop there.
+- Default to stopping at the human-readable fix summary — don't create or post a GitHub PR/issue. Publishing is an **opt-in** step the **contribute** skill performs **fork-only** (never upstream `PrairieLearn/PrairieLearn`) and only on explicit go-ahead; `guard-upstream-push.sh` hard-blocks any push/PR/issue to upstream.
+- Don't use the out-of-repo file memory (`~/.claude/.../memory/`). It drifts stale as the code changes and misleads. Keep durable context **in-repo**, versioned beside the code: `.claude/` (skills/rules/reference), `docs/`, or `temp/` (scratch).
 
 ## Reference first
 

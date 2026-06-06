@@ -47,7 +47,7 @@ wrapPool(sqldb);
 ## Usage (Python — injected into zygote/elements)
 
 ```python
-from trace import trace, span  # PL_TRACE* env already set by the harness
+from pldebug_trace import trace, span  # PL_TRACE* env already set by the harness
 
 trace('zygote:call', 'recv', {'file': file, 'fcn': fcn}, ring=0, corr=call_id)
 
@@ -63,5 +63,6 @@ with span('element:render', ring=1, corr=call_id, data={'name': name}):
 | `PL_TRACE_FILE` | `/tmp/prairielearn-debug/logs/trace.log` | converge target |
 | `PL_TRACE_RING` | `99` | max ring to emit |
 | `PL_TRACE_STDERR` | on | also mirror Node traces to stderr |
+| `PL_TRACE_LEVEL` | `debug` | file log level for the `--wide` whole-layer field (routes all PL logger output) |
 
 Injection is done by [`scripts/inject-trace.sh`](../../scripts/inject-trace.sh) and driven by the **trace** skill — see [reference/control-surfaces.md](../../.claude/reference/control-surfaces.md) for every seam.

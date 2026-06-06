@@ -123,7 +123,7 @@ EOF
   else
     echo "  wide-field block already present (skipping)"
   fi
-  echo "  Also enable the debug module for internal state: export DEBUG=prairielearn:*"
+  echo "  Also enable the debug module for internal state: export PL_DEBUG=prairielearn:*  (compose maps it to the container's DEBUG)"
 fi
 
 # --- 3. seam wiring (opt-in): correlate the TS<->Python code-caller boundary -----

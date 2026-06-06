@@ -15,11 +15,11 @@ import type { Page, BrowserContext, APIRequestContext } from '@playwright/test';
 export type Persona = 'student' | 'instructor' | 'admin';
 
 export interface JourneyOptions {
-  baseUrl?: string; // default http://localhost:3001
+  baseUrl?: string; // default http://localhost:3010
   artifactsDir?: string; // where screenshots land
 }
 
-const DEFAULT_BASE = process.env.PL_BASE_URL ?? 'http://localhost:3001';
+const DEFAULT_BASE = process.env.PL_BASE_URL ?? 'http://localhost:3010';
 const DEFAULT_ARTIFACTS = process.env.PL_ARTIFACTS_DIR ?? '/tmp/prairielearn-debug/artifacts';
 
 /**

@@ -1,0 +1,51 @@
+---
+name: contribute
+description: Find a real upstream PrairieLearn bug with no open PR, reproduce + fix it in the harness, and publish it as an issue + pull request ON THE USER'S OWN FORK (never upstream) — packaged as a human-readable proposal a maintainer could copy over. Wraps debug-issue with a discovery front-end, a dual-test proof (PL's own tests + harness evidence), and a fork-only SHARE phase. Runs inline. Use when the user says "contribute a fix", "open a PR on my fork", "propose a fix to PrairieLearn", "find an issue to fix and PR it", or "/contribute".
+---
+
+# contribute
+
+Turn a real PrairieLearn bug into a polished, evidence-backed pull request **on the user's own public fork** — without ever touching upstream PrairieLearn (no issues, no PRs, no comments, no cross-references). The PR is a *proposal*: packaged so a maintainer could review it and copy it over on their own machine, on their own time.
+
+Invoke: `/contribute` (discover a candidate) · `/contribute 14640` (you already picked an upstream issue to mirror).
+
+**Read first:** [reference/contributing-upstream.md](../../reference/contributing-upstream.md) — the discovery funnel, PrairieLearn's contribution conventions and language, the dual-test model, and the never-touch-upstream rules. That doc is the contract; this skill is the sequence.
+
+## Hard boundaries (non-negotiable)
+- **Fork-only.** Every GitHub write goes to `<your-gh-user>/PrairieLearn`. `scripts/share-journey.sh` targets the fork by construction; the `guard-upstream-push.sh` hook hard-blocks any push/PR/issue to `PrairieLearn/PrairieLearn`.
+- **No cross-posting.** Reference an upstream issue/PR only as a **backticked** code span (`` `PrairieLearn/PrairieLearn#1234` ``) or plain words — never a live `#`/URL, which GitHub turns into a comment on their issue.
+- **Explicit go-ahead before anything outward.** Discover, reproduce, fix, and test first; produce the issue + PR bodies; then STOP and ask before `share-journey.sh` runs.
+
+## Flow
+
+### 0. DISCOVER — pick a candidate (skip if given a number)
+Run the funnel in the reference doc: pull open issues by **keyword** (PL has no `bug` label), verify **no** linked/open PR, score harness-fit (reproducibility · localization · fix-size · observability · still-valid & maintainer-receptive), shortlist 2–3, recommend one. Present the shortlist; let the user choose.
+
+### 1. SPIKE — de-risk before committing
+A quick PRE-FLIGHT + the **fastest** reproduction available (a slice, or a short journey) to confirm the bug **actually reproduces** in our stack. If it doesn't, drop it and try the next shortlist entry. Never file an issue for a bug you haven't reproduced empirically.
+
+### 2. FIX — the debug-issue journey
+Run [debug-issue](../debug-issue/SKILL.md) end-to-end (PRE-FLIGHT → GATHER → SCAN → CLASSIFY → BUILD) on the chosen bug. Output: the fix in the worktree + `fix-summary.md` with before/after evidence (trace timeline and/or before/after screenshots).
+
+### 3. PROVE — dual testing (both halves required)
+- **Their testing (maintainer-trusted).** Add a regression test in PL's idiom at the right layer (reference doc: pure-fn `*.test.ts`; route/render `src/tests/*.test.ts` with `helperServer` + `fetchCheerio` — there are **no** `.test.tsx`; Python element `*_test.py`). Run it **red on the base branch, green with the fix**, plus the **neighboring** tests for the changed module — all via `./scripts/run-pl-tests.sh --issue N <path>` (runs in the warm container, where PL's support services are already up).
+- **Our testing (harness evidence).** The empirical before/after from the journey — trace timeline for logic bugs, before/after screenshots for visual bugs.
+- **Red-team** the diff against sibling inputs (the [red-team](../red-team/SKILL.md) skill) — prove no unintended side effects.
+- **GATE:** regression test goes red→green, neighbors stay green, red-team clean. No publish otherwise.
+
+### 4. PACKAGE — the issue + PR bodies
+Fill `templates/issue-body.md` → `journeys/<id>/issue-body.md` and `templates/pr-body.md` → `journeys/<id>/pr-body.md` from `fix-summary.md`, in PL's language (sentence case, PL vocabulary, terse bullets). For a visual change, host the before/after screenshots on a **separate evidence ref** (so the fix branch's diff stays clean) and embed their raw URLs. Disclose AI assistance honestly in the PR's mandatory checkbox.
+
+### 5. SHARE — fork-only, on explicit go-ahead
+Show the issue + PR bodies for review. After the user says go:
+1. `./scripts/inject-trace.sh --worktree <wt> --revert` — strip every trace line.
+2. Commit the fix + regression test on the journey branch. Message: title `<Verb> <effect>` (sentence case) + a short body + a `Co-Authored-By: Claude ...` trailer.
+3. `./scripts/share-journey.sh --issue N --title "<title>" --issue-body journeys/<id>/issue-body.md --pr-body journeys/<id>/pr-body.md` (preview with `--dry-run` first) — forks if needed → enables Issues → pushes to `fork` → files the fork issue → opens the fork-internal PR.
+
+Then `./scripts/cleanup.sh --issue N --keep-artifacts` — keep the evidence; the branch stays on the fork.
+
+## Don't
+- Don't open a PR against upstream, or comment on an upstream issue, ever.
+- Don't file the fork issue before the SPIKE reproduces the bug.
+- Don't publish without the regression test going red→green and the user's explicit go-ahead.
+- Don't let trace injection ride along in the PR diff — revert first.
