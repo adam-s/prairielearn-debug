@@ -11,7 +11,7 @@ The contract for the **contribute** use case: take a real PrairieLearn bug, fix 
 Optimize for what the harness is uniquely good at: **empirical reproduction + before/after evidence.** A great candidate reproduces deterministically, lives in one place, and takes a *small* fix.
 
 1. **Pull candidates by keyword, not label.** PL has **no `bug` label** — search titles/bodies for `bug`, `broken`, `incorrect`, `wrong`, `fails`, `error`, `crash`, `unexpected`. Skip feature requests, RFCs, redesigns, epics, tracking issues.
-2. **Verify NO PR.** Check the issue timeline for linked PRs (GraphQL `CONNECTED` / `CROSS_REFERENCED` events) **and** search the PR queue for the number. Skip anything assigned to / claimed by a maintainer.
+2. **Check for an existing PR (prefer none).** Use the GraphQL timeline + PR search below. **Preference: no open PR.** A bug with an existing **open, unmerged** PR is allowed as a **double-up** — solve it *blind*, then judge ours vs theirs (Part H). **Skip** only issues already fixed by a **merged** PR, and anything a maintainer is actively driving. **Difficulty is not a filter** — harder bugs are welcome; keep the fix smallest-sufficient.
    ```bash
    gh api graphql -f query='query{repository(owner:"PrairieLearn",name:"PrairieLearn"){issue(number:NNN){timelineItems(last:50,itemTypes:[CROSS_REFERENCED_EVENT,CONNECTED_EVENT]){nodes{__typename ... on CrossReferencedEvent{source{... on PullRequest{number state url}}}}}}}}'
    gh pr list -R PrairieLearn/PrairieLearn --search "NNN in:title,body" --state all
@@ -111,6 +111,16 @@ Two independent halves; **both** required before publishing.
 ## Part G — Tear down after solving
 
 When the journey is done — published, or stopped — **always clean up**: `./scripts/cleanup.sh --issue N --keep-artifacts` stops the warm stack and removes the worktree (the branch + issue + PR stay on the fork; artifacts are retained). Don't leave stacks or worktrees running between journeys. One journey at a time.
+
+## Part H — Double-up: blind solve, then judge (when the bug already has an open PR)
+
+Most candidates have no PR. When one **does** have an open, unmerged upstream PR, we still fix it — as a controlled experiment that trains the harness:
+
+1. **Solve blind.** The agent that produces the fix gets **only the issue** — never the existing PR, its diff, or its discussion. In practice: dispatch a sub-agent with the issue alone; the orchestrator does not leak the PR. Reproduce → fix → dual-test exactly as normal.
+2. **Then judge.** Only after our fix is verified, fetch the upstream PR and compare the two on: correctness (does each actually fix it?), scope (smallest-sufficient vs over/under-reach), test quality, and side-effects. State **which is better and why** — ours or theirs — honestly, even when theirs wins.
+3. **Record the verdict** in `fix-summary.md`: it's training signal for the reflex ([generalize.md](../rules/generalize.md)). A loss names a gap to close and is as valuable as a win.
+
+This is the `tune` eval's blind-solve-then-judge, applied to a live open PR instead of a merged one.
 
 ---
 

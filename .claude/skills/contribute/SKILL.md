@@ -20,7 +20,7 @@ Invoke: `/contribute` (discover a candidate) · `/contribute 14640` (you already
 ## Flow
 
 ### 0. DISCOVER — pick a candidate (skip if given a number)
-Run the funnel in the reference doc: pull open issues by **keyword** (PL has no `bug` label), verify **no** linked/open PR, score harness-fit (reproducibility · localization · fix-size · observability · still-valid & maintainer-receptive), shortlist 2–3, recommend one. Present the shortlist; let the user choose.
+Run the funnel in the reference doc: pull open issues by **keyword** (PL has no `bug` label); **prefer no open PR**, but an open-PR bug is an allowed **blind double-up** (Part H — solve blind, then judge ours vs theirs); skip only merged-fix issues. Score harness-fit (reproducibility · localization · fix-size · observability · still-valid), shortlist 2–3 (any difficulty — harder is welcome), recommend one. Present the shortlist; let the user choose.
 
 ### 1. SPIKE — de-risk before committing
 A quick PRE-FLIGHT + the **fastest** reproduction available (a slice, or a short journey) to confirm the bug **actually reproduces** in our stack. If it doesn't, drop it and try the next shortlist entry. Never file an issue for a bug you haven't reproduced empirically.
