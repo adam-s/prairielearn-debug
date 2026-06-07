@@ -1,34 +1,20 @@
-import { test, expect } from '@playwright/test';
-import {
-  setPersona,
-  gotoRendered,
-  shot,
-  resetSteps,
-} from '@pldebug/dev-tools/journey';
-
-// Reproduce the issue. Use the helpers — they handle dev-mode auth, render-gating
-// (never screenshot a blank/500), numbered screenshots, and socket-safe waits.
-// Do NOT use networkidle: PL keeps a socket.io connection open so it never fires.
-
+import { test, expect, type Page } from '@playwright/test';
+import { setPersona, gotoRendered, shot, resetSteps } from '@pldebug/dev-tools/journey';
+const QID = 'zzDrawingGridZeroTol';
 test('reproduce', async ({ page, context }) => {
   resetSteps();
-
-  // 1. Pick the persona the bug affects (student | instructor | admin).
-  //    setPersona does the dev login (/pl/dev_login) + effective-user cookies.
   await setPersona(page, context, 'instructor');
-
-  // 2. Navigate to the affected page; bail loudly if it didn't render.
-  const r = await gotoRendered(page, '/pl/course_instance/1/instructor');
-  expect(r.rendered, `page broken: ${r.reason} (http ${r.status})`).toBe(true);
-  await shot(page, 'starting-point'); // → 01-starting-point.png
-
-  // 3. Trigger the bug.
-  // await page.getByRole('button', { name: 'Start' }).click();
-
-  // 4. Capture the broken state.
-  await shot(page, 'broken-state'); // → 02-broken-state.png
-
-  // 5. Assert the FAILURE you expect to see (this should FAIL on a real repro,
-  //    then PASS on the --variant after-fix run).
-  // await expect(page.getByText('expected-correct-value')).toBeVisible();
+  const r = await gotoRendered(page, '/pl/course/1/course_admin/questions');
+  expect(r.rendered, `broken: ${r.reason}`).toBe(true);
+  await page.getByLabel('Search by QID, title...').fill(QID);
+  await page.getByRole('link', { name: new RegExp(QID) }).first().click();
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => {
+    const cs = Array.from(document.querySelectorAll('canvas')) as HTMLCanvasElement[];
+    return cs.some((c) => { try { return c.width > 40 && c.toDataURL().length > 5000; } catch { return false; } });
+  }, { timeout: 30000 });
+  await page.waitForTimeout(1200);
+  const card = page.locator('div.card', { has: page.getByText(/expected tolerance/) }).first();
+  const dir = process.env.PL_ARTIFACTS_DIR ?? '/tmp';
+  await card.screenshot({ path: `${dir}/hint.png` });
 });
