@@ -46,11 +46,13 @@ docker exec "$C" sh -lc "redis-cli FLUSHALL >/dev/null 2>&1 || true"
 # PL crashed when its connections were killed — restart the app and wait.
 echo -n "restarting PL app (nodemon) "
 docker exec "$C" sh -lc "touch /PrairieLearn/apps/prairielearn/src/server.ts"
-for _ in $(seq 1 30); do
+# nodemon recompile after a DB swap can take well over 30s (cold TS recompile);
+# wait generously (matching the boot wait) and only fail if it truly never returns.
+for _ in $(seq 1 120); do
   if docker exec "$C" sh -lc "curl -sf http://localhost:3000/pl >/dev/null 2>&1"; then
     echo "— ready"; exit 0
   fi
-  echo -n "."; sleep 1
+  echo -n "."; sleep 2
 done
 echo "— TIMEOUT (check: docker logs $C)" >&2
 exit 1

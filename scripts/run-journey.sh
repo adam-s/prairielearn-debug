@@ -106,7 +106,7 @@ fi
 cd "$HARNESS_DIR"
 WANT_IMG="$(docker image inspect pl-debug:base --format '{{.Id}}' 2>/dev/null || true)"
 HAVE_IMG="$(docker inspect "$CONTAINER" --format '{{.Image}}' 2>/dev/null || true)"
-HAVE_PKGS="$(docker inspect "$CONTAINER" --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null | sed -n 's/^PL_REBUILD_PACKAGES=//p')"
+HAVE_PKGS="$( { docker inspect "$CONTAINER" --format '{{range .Config.Env}}{{println .}}{{end}}' 2>/dev/null || true; } | sed -n 's/^PL_REBUILD_PACKAGES=//p' || true)"
 if ! docker ps --format '{{.Names}}' | grep -qx "$CONTAINER"; then
   echo "booting warm stack (first run)…"
   docker compose up -d
