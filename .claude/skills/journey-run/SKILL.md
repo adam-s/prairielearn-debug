@@ -29,7 +29,8 @@ test('reproduce', async ({ page, context }) => {
 });
 ```
 - **Never use `networkidle`** — PL holds a socket.io connection open, so it never fires. `gotoRendered` waits on `domcontentloaded` + settle and checks for error pages.
-- **Render-gate every screenshot.** A blank page that "looks fine" is the #1 false repro.
+- **Render-gate every screenshot — on the subject itself, not just "a page loaded".** The capture must show the **actual thing you're claiming**, drawn by the running app: if it's a drawing/canvas/plot/chart/diagram, wait until that artifact has *actually drawn* (the `<canvas>` has non-blank pixels, the expected shape / SVG / DOM node is present) and screenshot **that element**. Reconstructing the markup in a static page, stubbing/blanking the canvas, or screenshotting a text description of a visual change is a **false positive** — forbidden. A blank page that "looks fine" is the #1 false repro; a "rendered" page where the subject never drew is the #2.
+- **You have total license to force the real render** (see CLAUDE.md *Total license → observability*). If the genuine artifact won't draw in your capture, don't fall back to a mockup — *edit code until it draws*: hard-code the inputs/params, enable the panel or feature flag that renders it, inline or mount the client asset/package, disable a guard that suppresses it, add a tiny debug route that mounts the component. The worktree is disposable and reverted; the only acceptable screenshot is of the real thing rendered.
 - **Numbered shots** tell the before/after story: `01-…`, `02-…`, then `…-after-fix` on the verify run. `shot()` is **token-optimized** — viewport JPEG downscaled to ~1024px at low quality (Claude tokenizes by dimensions), so reading a screenshot is cheap. Pass `{ fullPage: true }` only when the bug needs the whole page.
 
 ## Run
