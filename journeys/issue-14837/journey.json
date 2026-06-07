@@ -1,0 +1,12 @@
+{
+  "id": "issue-14837",
+  "kind": "issue",
+  "number": "14837",
+  "title": "Example question for `pl-excalidraw` does not render first canvas\n",
+  "branch": "issue-14837",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/14837",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-14837/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-14837",
+  "created_at": "2026-06-07T02:52:34Z",
+  "status": "gathering"
+}

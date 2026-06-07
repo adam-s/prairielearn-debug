@@ -1,0 +1,52 @@
+import { test, expect } from '@playwright/test';
+import { setPersona, gotoRendered, shot } from '@pldebug/dev-tools/journey';
+
+// Neighbor check: render existing exampleCourse questions that use pl-vector to
+// confirm the fix (a) does not break working questions and (b) does not introduce
+// JS errors. We render-gate on the drawn canvases and capture screenshots.
+//   - drawingGallery (id 110): pl-vector angle=45 (a working/right-down case → unchanged)
+//   - inclinedPlane  (id 65) : pl-vector angle=90 offsety=-80 (tuned, dx=0,dy>0 → unchanged)
+//   - liftingMechanism (id 67): pl-vector angle=theta+180 (an up/left case → improved)
+const QS: Array<[string, string]> = [
+  ['110', 'drawingGallery'],
+  ['65', 'inclinedPlane'],
+  ['67', 'liftingMechanism'],
+];
+
+test('neighbor pl-vector questions still render', async ({ page, context }) => {
+  test.setTimeout(180_000);
+  await setPersona(page, context, 'instructor');
+
+  const errors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(String(e)));
+
+  for (const [id, name] of QS) {
+    const r = await gotoRendered(page, `/pl/course_instance/1/instructor/question/${id}/preview`);
+    expect(r.rendered, `${name} preview broken: ${r.reason} (http ${r.status})`).toBe(true);
+    // gate on at least one drawn canvas
+    await page.waitForSelector('canvas', { timeout: 60_000 });
+    await page.waitForFunction(
+      () => {
+        const cs = Array.from(document.querySelectorAll('canvas')) as HTMLCanvasElement[];
+        return cs.some((c) => {
+          const ctx = c.getContext('2d');
+          if (!ctx || !c.width) return false;
+          const { data } = ctx.getImageData(0, 0, c.width, c.height);
+          let n = 0;
+          for (let i = 3; i < data.length; i += 4) if (data[i] > 10) n++;
+          return n > 200;
+        });
+      },
+      { timeout: 60_000 },
+    );
+    await page.waitForTimeout(1200);
+    await shot(page, `neighbor-${name}`);
+  }
+
+  // No JS errors from mechanicsObjects across any of these renders.
+  const relevant = errors.filter((e) => !/favicon|net::ERR|Failed to load resource/i.test(e));
+  expect(relevant, `JS errors during neighbor renders: ${relevant.join(' | ')}`).toEqual([]);
+});

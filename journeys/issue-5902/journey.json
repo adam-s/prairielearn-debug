@@ -1,0 +1,14 @@
+{
+  "id": "issue-5902",
+  "kind": "issue",
+  "number": "5902",
+  "title": "\"Invalid\" responses should be identified beside the question (rather than only in the submitted answer panel)\n",
+  "branch": "issue-5902",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/5902",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-5902/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-5902",
+  "created_at": "2026-06-07T11:20:10Z",
+  "status": "published",
+  "fork_issue": "https://github.com/adam-s/PrairieLearn/issues/106",
+  "fork_pr": "https://github.com/adam-s/PrairieLearn/pull/107"
+}

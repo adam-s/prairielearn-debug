@@ -1,0 +1,12 @@
+{
+  "id": "issue-12696",
+  "kind": "issue",
+  "number": "12696",
+  "title": "Issues can have invalid mailto links\n",
+  "branch": "issue-12696",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/12696",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-12696/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-12696",
+  "created_at": "2026-06-07T11:24:55Z",
+  "status": "gathering"
+}

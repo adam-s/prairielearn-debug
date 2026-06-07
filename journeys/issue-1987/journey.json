@@ -1,0 +1,12 @@
+{
+  "id": "issue-1987",
+  "kind": "issue",
+  "number": "1987",
+  "title": "Deleting a question does not remove it from assessments\n",
+  "branch": "issue-1987",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/1987",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-1987/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-1987",
+  "created_at": "2026-06-07T06:03:10Z",
+  "status": "gathering"
+}

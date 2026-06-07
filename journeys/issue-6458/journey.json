@@ -1,0 +1,12 @@
+{
+  "id": "issue-6458",
+  "kind": "issue",
+  "number": "6458",
+  "title": "Can't change score for individual group member in group assessment \n",
+  "branch": "issue-6458",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/6458",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-6458/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-6458",
+  "created_at": "2026-06-07T03:52:32Z",
+  "status": "gathering"
+}

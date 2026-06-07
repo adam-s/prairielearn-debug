@@ -1,0 +1,48 @@
+=== journey issue-11411  (http://127.0.0.1:3011) ===
+booting warm stack (first run)…
+ Container pl-issue-11411  Creating
+ Container pl-issue-11411  Created
+ Container pl-issue-11411  Starting
+ Container pl-issue-11411  Started
+waiting for /pl............ — ready
+first boot: loading bundled example course into the baseline…
+=== load-course → prairielearn_issue_11411 (journey issue-11411): exampleCourse ===
+init ok; syncing /PrairieLearn/exampleCourse into prairielearn_issue_11411
+SYNC: complete jsonErr: false courseId: 1
+snapshot: creating golden 'prairielearn_issue_11411_golden' from seeded 'prairielearn_issue_11411'…
+ALTER DATABASE
+CREATE DATABASE
+ALTER DATABASE
+✓ golden snapshot created
+restarting PL app (nodemon) ............................— ready
+seeding (setup.sh)…
+bash: line 22: syntax error near unexpected token `newline'
+setup: issue-11411 — no extra DB seeding required (e2e fixtures self-seed).
+setup: done
+  (setup.sh returned non-zero)
+running scenario…
+SyntaxError: /private/tmp/pld-A/journeys/issue-11411/scenario.ts: Unexpected token (33:1)
+
+  31 |   await shot(page, 'instructor-assessments'); // 01-instructor-assessments.jpg
+  32 | });
+> 33 | </content>
+     |  ^
+  34 |
+
+   at scenario.ts:33
+
+  31 |   await shot(page, 'instructor-assessments'); // 01-instructor-assessments.jpg
+  32 | });
+> 33 | </content>
+     | ^
+  34 |
+Error: No tests found.
+Make sure that arguments are regular expressions matching test files.
+You may need to escape symbols like "$" or "*" and quote the arguments.
+
+  (scenario reported failures — expected when reproducing a bug)
+
+✓ done. artifacts: /tmp/prairielearn-debug/issue-11411
+  screenshots : /tmp/prairielearn-debug/issue-11411/screenshots/  (token-optimized jpg)
+  trace       : /tmp/prairielearn-debug/issue-11411/logs/trace.log   (sort | tsx packages/dev-tools/src/trace-reader.ts)
+(stack left warm — next run resets state in ~14s; './scripts/run-journey.sh ... --teardown' to stop)

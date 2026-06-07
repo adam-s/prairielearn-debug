@@ -1,0 +1,5 @@
+[33m[MIXED_EXPORTS] [0mEntry module "vitest.config.ts" is using named (including "default", "sharedConfig") and default exports together. Consumers of your bundle will have to use `chunk.default` to access the default export, which may not be what you want. Use `output.exports: "named"` to disable this warning.
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.7 [39m[90m/PrairieLearn[39m
+

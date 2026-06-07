@@ -1,0 +1,12 @@
+{
+  "id": "issue-12579",
+  "kind": "issue",
+  "number": "12579",
+  "title": "Report of exam scores being incorrectly visible in a CBTF setting\n",
+  "branch": "issue-12579",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/12579",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-12579/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-12579",
+  "created_at": "2026-06-07T05:21:21Z",
+  "status": "gathering"
+}

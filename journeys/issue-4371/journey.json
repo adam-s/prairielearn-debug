@@ -1,0 +1,12 @@
+{
+  "id": "issue-4371",
+  "kind": "issue",
+  "number": "4371",
+  "title": "pl-string-input and pl-symbolic-input eat spaces from my labels when using math\n",
+  "branch": "issue-4371",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/4371",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-4371/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-4371",
+  "created_at": "2026-06-07T02:44:44Z",
+  "status": "gathering"
+}

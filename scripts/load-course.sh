@@ -70,3 +70,12 @@ docker exec -i \
   -e PL_LOAD_DB="$DB" \
   ${COURSE_PATH:+-e PL_LOAD_COURSE_PATH="$COURSE_PATH"} \
   "$C" bash -c 'cd /PrairieLearn/apps/prairielearn && npx tsx .pl-load-course.ts 2>&1 | grep -vE "^\[i\] "'
+
+# The loader file lives under nodemon's watch path, so creating it triggers a
+# dev-server restart that briefly drops the Python render executor — rendering
+# during that window fails with ECONNREFUSED and crashes the app. Remove the
+# loader and wait for the app to serve /pl again, so callers never drive the
+# stack mid-restart.
+docker exec "$C" bash -lc 'rm -f /PrairieLearn/apps/prairielearn/.pl-load-course.ts' 2>/dev/null || true
+echo "  waiting for dev server to re-stabilize after sync…"
+docker exec "$C" bash -lc 'ok=0; for i in $(seq 1 90); do if curl -sf localhost:3000/pl >/dev/null 2>&1; then ok=$((ok+1)); else ok=0; fi; [ "$ok" -ge 3 ] && { echo "  stable"; exit 0; }; sleep 1; done; echo "  (timed out waiting; continuing)"; exit 0' || true

@@ -1,0 +1,12 @@
+{
+  "id": "issue-5283",
+  "kind": "issue",
+  "number": "5283",
+  "title": "Clarify message upon staff UID formatting mismatch or same user joins as student\n",
+  "branch": "issue-5283",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/5283",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-5283/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-5283",
+  "created_at": "2026-06-07T02:03:35Z",
+  "status": "gathering"
+}

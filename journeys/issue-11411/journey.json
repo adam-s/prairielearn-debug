@@ -1,0 +1,12 @@
+{
+  "id": "issue-11411",
+  "kind": "issue",
+  "number": "11411",
+  "title": "\"Disable rubric\" button is misleading\n",
+  "branch": "issue-11411",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/11411",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-11411/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-11411",
+  "created_at": "2026-06-07T12:12:30Z",
+  "status": "gathering"
+}

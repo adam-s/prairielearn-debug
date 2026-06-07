@@ -1,0 +1,162 @@
+{
+  "a000": {
+    "angleDeg": 0,
+    "scale": 1.5,
+    "head": {
+      "x": 225,
+      "y": 120
+    },
+    "labelCentroid": {
+      "x": 237,
+      "y": 140
+    },
+    "labelPixelCount": 102,
+    "projOntoDir": 11.7,
+    "overlapCount": 124,
+    "cosAngle": 1
+  },
+  "a045": {
+    "angleDeg": 45,
+    "scale": 1.5,
+    "head": {
+      "x": 194,
+      "y": 194
+    },
+    "labelCentroid": {
+      "x": 212,
+      "y": 209
+    },
+    "labelPixelCount": 236,
+    "projOntoDir": 22.8,
+    "overlapCount": 80,
+    "cosAngle": 0.707
+  },
+  "a090": {
+    "angleDeg": 90,
+    "scale": 1.5,
+    "head": {
+      "x": 120,
+      "y": 225
+    },
+    "labelCentroid": {
+      "x": 141,
+      "y": 232
+    },
+    "labelPixelCount": 121,
+    "projOntoDir": 7.2,
+    "overlapCount": 178,
+    "cosAngle": 0
+  },
+  "a135": {
+    "angleDeg": 135,
+    "scale": 1.5,
+    "head": {
+      "x": 46,
+      "y": 194
+    },
+    "labelCentroid": {
+      "x": 63,
+      "y": 209
+    },
+    "labelPixelCount": 207,
+    "projOntoDir": -1.5,
+    "overlapCount": 283,
+    "cosAngle": -0.707
+  },
+  "a180": {
+    "angleDeg": 180,
+    "scale": 1.5,
+    "head": {
+      "x": 15,
+      "y": 120
+    },
+    "labelCentroid": {
+      "x": 29,
+      "y": 141
+    },
+    "labelPixelCount": 134,
+    "projOntoDir": -14.3,
+    "overlapCount": 444,
+    "cosAngle": -1
+  },
+  "a225": {
+    "angleDeg": 225,
+    "scale": 1.5,
+    "head": {
+      "x": 46,
+      "y": 46
+    },
+    "labelCentroid": {
+      "x": 69,
+      "y": 57
+    },
+    "labelPixelCount": 48,
+    "projOntoDir": -24.3,
+    "overlapCount": 546,
+    "cosAngle": -0.707
+  },
+  "a270": {
+    "angleDeg": 270,
+    "scale": 1.5,
+    "head": {
+      "x": 120,
+      "y": 15
+    },
+    "labelCentroid": {
+      "x": 140,
+      "y": 26
+    },
+    "labelPixelCount": 169,
+    "projOntoDir": -11.1,
+    "overlapCount": 416,
+    "cosAngle": 0
+  },
+  "a315": {
+    "angleDeg": 315,
+    "scale": 1.5,
+    "head": {
+      "x": 194,
+      "y": 46
+    },
+    "labelCentroid": {
+      "x": 212,
+      "y": 61
+    },
+    "labelPixelCount": 257,
+    "projOntoDir": 1.9,
+    "overlapCount": 238,
+    "cosAngle": 0.707
+  },
+  "a150": {
+    "angleDeg": 150,
+    "scale": 1.5,
+    "head": {
+      "x": 29,
+      "y": 173
+    },
+    "labelCentroid": {
+      "x": 47,
+      "y": 188
+    },
+    "labelPixelCount": 208,
+    "projOntoDir": -7.5,
+    "overlapCount": 364,
+    "cosAngle": -0.866
+  },
+  "a210": {
+    "angleDeg": 210,
+    "scale": 1.5,
+    "head": {
+      "x": 29,
+      "y": 67
+    },
+    "labelCentroid": {
+      "x": 40,
+      "y": 94
+    },
+    "labelPixelCount": 48,
+    "projOntoDir": -22.7,
+    "overlapCount": 513,
+    "cosAngle": -0.866
+  }
+}

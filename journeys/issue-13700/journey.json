@@ -1,0 +1,12 @@
+{
+  "id": "issue-13700",
+  "kind": "issue",
+  "number": "13700",
+  "title": "Model functions don't uniformly consider `deleted_at`\n",
+  "branch": "issue-13700",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/13700",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-13700/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-13700",
+  "created_at": "2026-06-07T08:35:16Z",
+  "status": "gathering"
+}

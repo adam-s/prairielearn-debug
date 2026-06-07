@@ -1,0 +1,14 @@
+{
+  "id": "issue-10538",
+  "kind": "issue",
+  "number": "10538",
+  "title": "align html text with pl-multiple-choice\n",
+  "branch": "issue-10538",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/10538",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-10538/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-10538",
+  "created_at": "2026-06-07T09:11:40Z",
+  "status": "published",
+  "fork_issue": "https://github.com/adam-s/PrairieLearn/issues/96",
+  "fork_pr": "https://github.com/adam-s/PrairieLearn/pull/97"
+}

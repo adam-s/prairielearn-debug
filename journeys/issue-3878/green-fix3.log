@@ -1,0 +1,33 @@
+
+── pl-issue-3878 : (cd /PrairieLearn/. && vitest run apps/prairielearn/src/tests/realTimeGradingLastValid.test.ts)
+[33m[MIXED_EXPORTS] [0mEntry module "vitest.config.ts" is using named (including "default", "sharedConfig") and default exports together. Consumers of your bundle will have to use `chunk.default` to access the default export, which may not be what you want. Use `output.exports: "named"` to disable this warning.
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.7 [39m[90m/PrairieLearn[39m
+
+[90mstdout[2m | src/tests/realTimeGradingLastValid.test.ts[2m > [22m[2mNon-real-time grading falls back to last valid submission[2m > [22m[2mfinish the assessment (defers grading to close)
+[22m[39m[TRACE-3878] selectSubmissionForGrading {
+  variant_id: [32m'1'[39m,
+  allow_real_time_grading: [33mfalse[39m,
+  ignoreRealTimeGradingDisabled: [33mtrue[39m,
+  picked_submission_id: [32m'1'[39m,
+  gradable: [33mtrue[39m,
+  broken: [33mfalse[39m,
+  score: [1mnull[22m
+}
+
+ [32m✓[39m [30m[43m @prairielearn/prairielearn [49m[39m src/tests/realTimeGradingLastValid.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 13275[2mms[22m[39m
+     [33m[2m✓[22m[39m start the exam [33m 331[2mms[22m[39m
+     [33m[2m✓[22m[39m save a valid answer, then save an invalid answer [33m 3179[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m   Start at [22m 01:18:43
+[2m   Duration [22m 32.81s[2m (transform 6.40s, setup 18ms, import 7.36s, tests 13.27s, environment 0ms)[22m
+
+   [31m[1mAssertionError[22m: expected 2 to equal +0[39m
+   [2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+   [2m      Tests [22m [1m[31m3 failed[39m[22m[90m (3)[39m
+   [2m   Duration [22m 21.29s[2m (transform 1.50s, setup 13ms, import 7.01s, tests 2.30s, environment 0ms)[22m
+
+✓ PL tests passed

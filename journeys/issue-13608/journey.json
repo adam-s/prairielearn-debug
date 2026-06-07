@@ -1,0 +1,12 @@
+{
+  "id": "issue-13608",
+  "kind": "issue",
+  "number": "13608",
+  "title": "Issues page breaks for some issues associated with deleted assessments\n",
+  "branch": "issue-13608",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/13608",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-13608/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-13608",
+  "created_at": "2026-06-07T07:50:36Z",
+  "status": "gathering"
+}

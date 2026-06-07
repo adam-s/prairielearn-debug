@@ -1,0 +1,21 @@
+
+── pl-issue-3878 : (cd /PrairieLearn/. && vitest run apps/prairielearn/src/tests/realTimeGradingLastValid.test.ts)
+[33m[MIXED_EXPORTS] [0mEntry module "vitest.config.ts" is using named (including "default", "sharedConfig") and default exports together. Consumers of your bundle will have to use `chunk.default` to access the default export, which may not be what you want. Use `output.exports: "named"` to disable this warning.
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.7 [39m[90m/PrairieLearn[39m
+
+ [32m✓[39m [30m[43m @prairielearn/prairielearn [49m[39m src/tests/realTimeGradingLastValid.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 16817[2mms[22m[39m
+     [33m[2m✓[22m[39m start the exam [33m 554[2mms[22m[39m
+     [33m[2m✓[22m[39m save a valid answer, then save an invalid answer [33m 5279[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m   Start at [22m 01:23:47
+[2m   Duration [22m 43.53s[2m (transform 9.62s, setup 19ms, import 10.61s, tests 16.82s, environment 0ms)[22m
+
+   [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+   [2m      Tests [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+   [2m   Duration [22m 43.53s[2m (transform 9.62s, setup 19ms, import 10.61s, tests 16.82s, environment 0ms)[22m
+
+✓ PL tests passed

@@ -21,3 +21,6 @@ temp/
 
 # Claude Code runtime
 .claude/scheduled_tasks.lock
+
+# local docker-compose project isolation (not shared)
+.env

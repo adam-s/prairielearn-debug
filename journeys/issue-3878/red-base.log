@@ -1,0 +1,51 @@
+
+── pl-issue-3878 : (cd /PrairieLearn/. && vitest run apps/prairielearn/src/tests/realTimeGradingLastValid.test.ts)
+[33m[MIXED_EXPORTS] [0mEntry module "vitest.config.ts" is using named (including "default", "sharedConfig") and default exports together. Consumers of your bundle will have to use `chunk.default` to access the default export, which may not be what you want. Use `output.exports: "named"` to disable this warning.
+
+[33m[PLUGIN_TIMINGS] [0mYour build spent significant time in plugin `externalize-deps`. See https://rolldown.rs/options/checks#plugintimings for more details.
+
+[33m[PLUGIN_TIMINGS] [0mYour build spent significant time in plugin `externalize-deps`. See https://rolldown.rs/options/checks#plugintimings for more details.
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.7 [39m[90m/PrairieLearn[39m
+
+ [31m❯[39m [30m[43m @prairielearn/prairielearn [49m[39m src/tests/realTimeGradingLastValid.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 13358[2mms[22m[39m
+     [32m✓[39m start the exam[32m 299[2mms[22m[39m
+     [33m[2m✓[22m[39m save a valid answer, then save an invalid answer [33m 4879[2mms[22m[39m
+     [32m✓[39m the most-recent submission is the invalid one[32m 2[2mms[22m[39m
+     [32m✓[39m finish the assessment (defers grading to close)[32m 87[2mms[22m[39m
+[31m     [31m×[31m the question is graded against the last VALID submission[39m[32m 4[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[43m @prairielearn/prairielearn [49m[39m src/tests/realTimeGradingLastValid.test.ts[2m > [22mNon-real-time grading falls back to last valid submission[2m > [22mthe question is graded against the last VALID submission
+[31m[1mAssertionError[22m: expected +0 to equal 100[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 100[39m
+[31m+ 0[39m
+
+[36m [2m❯[22m src/tests/realTimeGradingLastValid.test.ts:[2m146:12[22m[39m
+    [90m144|[39m     // The valid submission was 100%, worth 19 auto points. Before the…
+    [90m145|[39m     // because the grader only looked at the last (invalid) submission…
+    [90m146|[39m     assert[33m.[39m[34mequal[39m(instanceQuestion[33m.[39mscore_perc[33m,[39m [34m100[39m)[33m;[39m
+    [90m   |[39m            [31m^[39m
+    [90m147|[39m     assert[33m.[39m[34mequal[39m(instanceQuestion[33m.[39mpoints[33m,[39m [34m19[39m)[33m;[39m
+    [90m148|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m4 passed[39m[22m[90m (5)[39m
+[2m   Start at [22m 01:11:03
+[2m   Duration [22m 45.81s[2m (transform 5.84s, setup 10ms, import 4.44s, tests 13.36s, environment 0ms)[22m
+
+   [31m[1mAssertionError[22m: expected +0 to equal 100[39m
+   [2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+   [2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m4 passed[39m[22m[90m (5)[39m
+   [2m   Duration [22m 45.81s[2m (transform 5.84s, setup 10ms, import 4.44s, tests 13.36s, environment 0ms)[22m
+
+✗ PL tests failed (rc=1)

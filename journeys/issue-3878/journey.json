@@ -1,0 +1,12 @@
+{
+  "id": "issue-3878",
+  "kind": "issue",
+  "number": "3878",
+  "title": "non-real-time-grading should look for last valid submission\n",
+  "branch": "issue-3878",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/3878",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-3878/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-3878",
+  "created_at": "2026-06-07T01:02:18Z",
+  "status": "gathering"
+}

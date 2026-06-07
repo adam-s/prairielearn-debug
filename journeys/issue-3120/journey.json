@@ -1,0 +1,12 @@
+{
+  "id": "issue-3120",
+  "kind": "issue",
+  "number": "3120",
+  "title": "There should be no penalty for re-submitting a wrong answer\n",
+  "branch": "issue-3120",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/3120",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-3120/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-3120",
+  "created_at": "2026-06-06T23:26:14Z",
+  "status": "gathering"
+}

@@ -1,0 +1,167 @@
+
+── pl-issue-3878 : (cd /PrairieLearn/. && vitest run apps/prairielearn/src/tests/gradingMethods.test.ts)
+[33m[MIXED_EXPORTS] [0mEntry module "vitest.config.ts" is using named (including "default", "sharedConfig") and default exports together. Consumers of your bundle will have to use `chunk.default` to access the default export, which may not be what you want. Use `output.exports: "named"` to disable this warning.
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.7 [39m[90m/PrairieLearn[39m
+
+[90mstdout[2m | src/tests/gradingMethods.test.ts[2m > [22m[2mGrading method(s)[2m > [22m[2m`gradingMethod` configuration[2m > [22m[2m"External"[2m > [22m[2m"grade" action[2m > [22m[2mshould submit "grade" action
+[22m[39m[31merror[39m: Error processing external grading job 2
+[31merror[39m: handleGraderError connect ENOENT /var/run/docker.sock {"address":"/var/run/docker.sock","code":"ENOENT","errno":-2,"stack":"Error: connect ENOENT /var/run/docker.sock\n    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:1705:16)","syscall":"connect"}
+
+[90mstdout[2m | src/tests/gradingMethods.test.ts[2m > [22m[2mGrading method(s)[2m > [22m[2m`gradingMethod` configuration[2m > [22m[2m"External"[2m > [22m[2m"grade" action with entrypoint arguments[2m > [22m[2mshould submit "grade" action
+[22m[39m[31merror[39m: Error processing external grading job 3
+[31merror[39m: handleGraderError connect ENOENT /var/run/docker.sock {"address":"/var/run/docker.sock","code":"ENOENT","errno":-2,"stack":"Error: connect ENOENT /var/run/docker.sock\n    at PipeConnectWrap.afterConnect [as oncomplete] (node:net:1705:16)","syscall":"connect"}
+
+ [31m❯[39m [30m[43m @prairielearn/prairielearn [49m[39m src/tests/gradingMethods.test.ts [2m([22m[2m72 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 12497[2mms[22m[39m
+           [33m[2m✓[22m[39m should load page as student [33m 2722[2mms[22m[39m
+           [32m✓[39m should submit "grade" action[32m 189[2mms[22m[39m
+           [32m✓[39m should result in 1 grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should result in 1 "submission-block" component being rendered[32m 0[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 1[2mms[22m[39m
+           [32m✓[39m should result in 1 "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student and submit "save" action[32m 232[2mms[22m[39m
+           [32m✓[39m should NOT result in any grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should result in 1 "submission-block" component being rendered[32m 0[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 0[2mms[22m[39m
+           [32m✓[39m should NOT result in "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student to "Manual" type question[32m 89[2mms[22m[39m
+           [32m✓[39m should be possible to submit a grade action to "Manual" type question[32m 81[2mms[22m[39m
+           [32m✓[39m should NOT result in any grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 0[2mms[22m[39m
+           [32m✓[39m should NOT result in "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student[32m 39[2mms[22m[39m
+           [32m✓[39m should be possible to submit a save action to "Manual" type question[32m 130[2mms[22m[39m
+           [32m✓[39m should NOT result in any grading jobs[32m 2[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 1[2mms[22m[39m
+           [32m✓[39m should NOT result in "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student[32m 186[2mms[22m[39m
+           [32m✓[39m should submit "grade" action[32m 117[2mms[22m[39m
+[31m           [31m×[31m should wait for results and render the updated panels[39m[32m 63[2mms[22m[39m
+           [32m✓[39m should result in 1 grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should result in 1 "submission-block" component being rendered[32m 31[2mms[22m[39m
+[31m           [31m×[31m should display submission status[39m[32m 1[2mms[22m[39m
+           [32m✓[39m should NOT result in "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student and submit "grade" action[32m 148[2mms[22m[39m
+           [32m✓[39m should NOT result in any grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should result in 1 "submission-block" component being rendered[32m 0[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 0[2mms[22m[39m
+           [32m✓[39m should NOT result in "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student[32m 86[2mms[22m[39m
+           [32m✓[39m should submit "grade" action[32m 80[2mms[22m[39m
+[31m           [31m×[31m should retrieve results via socket[39m[32m 40[2mms[22m[39m
+           [32m✓[39m should result in 1 grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should result in 1 "submission-block" component being rendered[32m 29[2mms[22m[39m
+[31m           [31m×[31m should display submission status[39m[32m 1[2mms[22m[39m
+           [32m✓[39m should NOT result in "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student[32m 86[2mms[22m[39m
+           [32m✓[39m should submit "grade" action[32m 94[2mms[22m[39m
+           [32m✓[39m should result in 1 grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should result in 1 "submission-block" component being rendered[32m 0[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 0[2mms[22m[39m
+           [32m✓[39m should result in 1 "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [33m[2m✓[22m[39m should load page as student and submit "save" action [33m 302[2mms[22m[39m
+           [32m✓[39m should NOT result in any grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should result in 1 "submission-block" component being rendered[32m 0[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 0[2mms[22m[39m
+           [32m✓[39m should NOT result in "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student[32m 102[2mms[22m[39m
+           [32m✓[39m should be possible to submit a grade action to "Manual" type question[32m 78[2mms[22m[39m
+           [32m✓[39m should NOT result in any grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 0[2mms[22m[39m
+           [32m✓[39m should NOT result in "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student to "Manual" type question[32m 63[2mms[22m[39m
+           [32m✓[39m should be possible to submit a save action[32m 91[2mms[22m[39m
+           [32m✓[39m should NOT result in any grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 0[2mms[22m[39m
+           [32m✓[39m should NOT result in "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student[32m 78[2mms[22m[39m
+           [32m✓[39m should submit "grade" action[32m 118[2mms[22m[39m
+           [32m✓[39m should result in 1 grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should result in 1 "submission-block" component being rendered[32m 0[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 0[2mms[22m[39m
+           [32m✓[39m should result in 1 "grading-block" component being displayed[32m 0[2mms[22m[39m
+           [32m✓[39m should load page as student and submit "save" action[32m 148[2mms[22m[39m
+           [32m✓[39m should NOT result in any grading jobs[32m 1[2mms[22m[39m
+           [32m✓[39m should result in 1 "submission-block" component being rendered[32m 0[2mms[22m[39m
+           [32m✓[39m should display submission status[32m 0[2mms[22m[39m
+           [32m✓[39m should NOT result in "grading-block" component being displayed[32m 0[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 4 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[43m @prairielearn/prairielearn [49m[39m src/tests/gradingMethods.test.ts[2m > [22mGrading method(s)[2m > [22m`gradingMethod` configuration[2m > [22m"External"[2m > [22m"grade" action[2m > [22mshould wait for results and render the updated panels
+[31m[1mAssertionError[22m: expected 'invalid, not gradable' to equal '100%'[39m
+
+Expected: [32m"100%"[39m
+Received: [31m"invalid, not gradable"[39m
+
+[36m [2m❯[22m src/tests/gradingMethods.test.ts:[2m302:18[22m[39m
+    [90m300|[39m           const $submissionPanel = cheerio.load(dynamicRenderPanels.su…
+    [90m301|[39m           assert.lengthOf($submissionPanel('[data-testid="submission-b…
+    [90m302|[39m           assert.equal(getLatestSubmissionStatus($submissionPanel), '1…
+    [90m   |[39m                  [31m^[39m
+    [90m303|[39m           assert.lengthOf($submissionPanel('.pl-external-grader-result…
+    [90m304|[39m           assert.lengthOf($submissionPanel('.grading-block:not(.d-none…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[43m @prairielearn/prairielearn [49m[39m src/tests/gradingMethods.test.ts[2m > [22mGrading method(s)[2m > [22m`gradingMethod` configuration[2m > [22m"External"[2m > [22m"grade" action[2m > [22mshould display submission status
+[31m[1mAssertionError[22m: expected 'invalid, not gradable' to equal '100%'[39m
+
+Expected: [32m"100%"[39m
+Received: [31m"invalid, not gradable"[39m
+
+[36m [2m❯[22m src/tests/gradingMethods.test.ts:[2m318:18[22m[39m
+    [90m316|[39m         })[33m;[39m
+    [90m317|[39m         [34mit[39m([32m'should display submission status'[39m[33m,[39m () [33m=>[39m {
+    [90m318|[39m           assert.equal(getLatestSubmissionStatus($questionsPage), '100…
+    [90m   |[39m                  [31m^[39m
+    [90m319|[39m         })[33m;[39m
+    [90m320|[39m         it('should NOT result in "grading-block" component being displ…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[43m @prairielearn/prairielearn [49m[39m src/tests/gradingMethods.test.ts[2m > [22mGrading method(s)[2m > [22m`gradingMethod` configuration[2m > [22m"External"[2m > [22m"grade" action with entrypoint arguments[2m > [22mshould retrieve results via socket
+[31m[1mAssertionError[22m: expected 'invalid, not gradable' to equal '100%'[39m
+
+Expected: [32m"100%"[39m
+Received: [31m"invalid, not gradable"[39m
+
+[36m [2m❯[22m src/tests/gradingMethods.test.ts:[2m395:18[22m[39m
+    [90m393|[39m           const $submissionPanel = cheerio.load(dynamicRenderPanels.su…
+    [90m394|[39m           assert.lengthOf($submissionPanel('[data-testid="submission-b…
+    [90m395|[39m           assert.equal(getLatestSubmissionStatus($submissionPanel), '1…
+    [90m   |[39m                  [31m^[39m
+    [90m396|[39m           assert.lengthOf($submissionPanel('.pl-external-grader-result…
+    [90m397|[39m           assert.lengthOf($submissionPanel('.grading-block:not(.d-none…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[43m @prairielearn/prairielearn [49m[39m src/tests/gradingMethods.test.ts[2m > [22mGrading method(s)[2m > [22m`gradingMethod` configuration[2m > [22m"External"[2m > [22m"grade" action with entrypoint arguments[2m > [22mshould display submission status
+[31m[1mAssertionError[22m: expected 'invalid, not gradable' to equal '100%'[39m
+
+Expected: [32m"100%"[39m
+Received: [31m"invalid, not gradable"[39m
+
+[36m [2m❯[22m src/tests/gradingMethods.test.ts:[2m411:18[22m[39m
+    [90m409|[39m         })[33m;[39m
+    [90m410|[39m         [34mit[39m([32m'should display submission status'[39m[33m,[39m () [33m=>[39m {
+    [90m411|[39m           assert.equal(getLatestSubmissionStatus($questionsPage), '100…
+    [90m   |[39m                  [31m^[39m
+    [90m412|[39m         })[33m;[39m
+    [90m413|[39m         it('should NOT result in "grading-block" component being displ…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m4 failed[39m[22m[2m | [22m[1m[32m68 passed[39m[22m[90m (72)[39m
+[2m   Start at [22m 01:22:41
+[2m   Duration [22m 44.86s[2m (transform 5.33s, setup 27ms, import 7.66s, tests 12.50s, environment 0ms)[22m
+
+   [31m[1mAssertionError[22m: expected 'invalid, not gradable' to equal '100%'[39m
+   [2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+   [2m      Tests [22m [1m[31m4 failed[39m[22m[2m | [22m[1m[32m68 passed[39m[22m[90m (72)[39m
+   [2m   Duration [22m 44.86s[2m (transform 5.33s, setup 27ms, import 7.66s, tests 12.50s, environment 0ms)[22m
+
+✗ PL tests failed (rc=1)

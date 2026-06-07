@@ -1,0 +1,12 @@
+{
+  "id": "issue-10523",
+  "kind": "issue",
+  "number": "10523",
+  "title": "Fix points/percentage edit popover styling\n",
+  "branch": "issue-10523",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/10523",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-10523/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-10523",
+  "created_at": "2026-06-07T08:54:34Z",
+  "status": "gathering"
+}
