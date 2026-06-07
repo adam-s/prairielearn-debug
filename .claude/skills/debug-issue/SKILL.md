@@ -35,7 +35,7 @@ Invoke: `/debug-issue 12345` · `/debug-issue --pr 67890`
 ### 5. BUILD — smallest fix in the worktree, verify before/after
 - Edit **only** in the worktree (`/tmp/prairielearn-debug-worktrees/<id>/prairielearn/`). The write-guard hook blocks edits to PL main.
 - Make the **smallest change** that removes the symptom — often *deleting* code, not adding around it. Read the neighboring tests first for invariants you must not break. Smallest ≠ partial: retire code the fix makes redundant and keep one source of truth (trace the consumers of any value you change).
-- Verify at the layer you reproduced on (re-run the unit test/snippet, or `run-journey.sh --variant after-fix` for a browser case). Confirm the failure is gone and neighbors still pass.
+- Verify at the layer you reproduced on (re-run the unit test/snippet, or `run-journey.sh --variant after-fix` for a browser case). Confirm the failure is gone and neighbors still pass. **If the fix touches a rendered surface in any way** — even for a bug that didn't first look visual — capture **before/after screenshots** as part of this verification (decide by what the fix changes, not the bug's appearance).
 - **Red-team your own diff** against sibling inputs in the same class before trusting it — and confirm it didn't silently drop a side-effect the old code provided: if your fix **removes a broad refresh** (a full reload, a redirect, a refetch, a global re-render), every surface that mechanism used to update must still update in its place. Enumerate those surfaces; reason about the ones a narrow repro can't exhibit.
 
 ## Output

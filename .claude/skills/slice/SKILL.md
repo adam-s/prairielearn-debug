@@ -24,6 +24,7 @@ The fastest way to get **empirical** evidence about a localized bug: pull the su
 
 ## Rules
 - **Inputs, intermediates, AND outputs** — instrument all three.
+- **If the slice produces a visual artifact, RENDER it — don't just trace its data.** The real output of a drawing/shape/canvas/plot/SVG slice is the *painted image*, not the SVG string, coordinate list, or canvas-command buffer it returns. Write that output to an actual image file and look at it (rasterize the SVG to PNG, paint the canvas, drive the element's client script headless and screenshot the node). A passing data assertion on an artifact you never rendered is the same false positive as screenshotting a blank page — if it won't render in isolation, force it (total license) until you can see the real shape.
 - **Every case carries an expected value** — observe-vs-expect is the signal, not eyeballing.
 - **Add the bug case first** (it must fail), then fix until it passes — that failing case is your regression-test seed; fold it into the project's real test suite.
 - Ring-0 discipline: if the slice's *inputs* themselves look wrong, the bug is upstream — isolate the caller next.
