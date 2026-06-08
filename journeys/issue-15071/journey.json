@@ -1,0 +1,12 @@
+{
+  "id": "issue-15071",
+  "kind": "issue",
+  "number": "15071",
+  "title": "Remove assessment group membership backwards compatibility code\n",
+  "branch": "issue-15071",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/15071",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-15071/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-15071",
+  "created_at": "2026-06-07T19:45:10Z",
+  "status": "gathering"
+}

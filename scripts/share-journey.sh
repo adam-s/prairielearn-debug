@@ -136,8 +136,17 @@ create_issue() {
   [[ -n "$ISSUE_BODY" && -f "$ISSUE_BODY" ]] || { echo "   error: --issue-body <file> required" >&2; return 1; }
   local title="${TITLE:-$(sed -n 's/^#\+[[:space:]]*//p' "$ISSUE_BODY" | head -1)}"
   title="${title:-$JOURNEY_ID}"
-  if [[ -n "$DRYRUN" ]]; then echo "   DRY: gh issue create -R $FORK --title \"$title\" --body-file $ISSUE_BODY"; return 0; fi
-  local url; url="$(gh issue create -R "$FORK" --title "$title" --body-file "$ISSUE_BODY")"
+  # Derive the fork label from the UPSTREAM issue's type so it mirrors upstream
+  # (Task->task, Enhancement->enhancement, anything else / no type -> bug). Read-only
+  # upstream API call; the fork is the only write target. Ensure the label exists.
+  local label="bug"
+  if [[ -n "$ISSUE_ID" ]]; then
+    local utype; utype="$(gh api repos/$PL_UPSTREAM/issues/"$ISSUE_ID" --jq '.type.name' 2>/dev/null | awk '{print tolower($0)}')"
+    case "$utype" in task) label=task ;; enhancement) label=enhancement ;; *) label=bug ;; esac
+  fi
+  [[ -n "$DRYRUN" ]] || gh label create "$label" -R "$FORK" 2>/dev/null || true
+  if [[ -n "$DRYRUN" ]]; then echo "   DRY: gh issue create -R $FORK --title \"$title\" --body-file $ISSUE_BODY --label $label"; return 0; fi
+  local url; url="$(gh issue create -R "$FORK" --title "$title" --body-file "$ISSUE_BODY" --label "$label")"
   ISSUE_NUM="${url##*/}"
   echo "   created: $url"
 }

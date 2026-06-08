@@ -1,0 +1,12 @@
+{
+  "id": "issue-963",
+  "kind": "issue",
+  "number": "963",
+  "title": "Warn when assessment date range is outside courseInstance date range",
+  "branch": "issue-963",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/963",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-963/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-963",
+  "status": "in-progress",
+  "outcome": "ENHANCEMENT"
+}

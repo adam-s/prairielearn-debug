@@ -1,0 +1,11 @@
+{
+  "id": "issue-9205",
+  "kind": "issue",
+  "number": "9205",
+  "title": "Remove submissions.regradable column",
+  "branch": "issue-9205",
+  "url": "https://github.com/PrairieLearn/PrairieLearn/issues/9205",
+  "worktree": "/tmp/prairielearn-debug-worktrees/issue-9205/prairielearn",
+  "artifacts": "/tmp/prairielearn-debug/issue-9205",
+  "status": "verifying"
+}
